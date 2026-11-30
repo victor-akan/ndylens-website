@@ -18,7 +18,7 @@ seo:
   description: "Use post shoot follow up message templates to thank photography clients, confirm delivery, request feedback, solve issues and support repeat bookings."
   canonical: ""
   noindex: false
-cta: whatsapp-follow-up
+cta: referrals
 related:
   - "professional-whatsapp-messages-for-photography-clients"
   - "why-past-photography-clients-stop-coming-back"
