@@ -682,6 +682,91 @@ fetchSpots();
    EARLY-ACCESS FORM
    =================================================================== */
 
+/* ── Straight into setup: the form's answers become the studio ─────────────
+   The Sheet stays the sales team's record. After it succeeds, the same answers
+   also go to the NDYLens app, which hands back a one-time code. The "Set up my
+   studio now" button carries that code, so after Google sign-in the setup
+   screen opens already filled in and nothing is typed twice.
+
+   Off on the live site until the app side is live there: only a visit with
+   ?ndyenv=staging turns it on (and it sticks for that tab). If the app cannot
+   be reached the visitor sees exactly the old confirmation, nothing worse. */
+const NDY_APP = (function () {
+  const ENVS = {
+    staging: {
+      api: "https://ndylens-api-staging-157638103135.europe-west1.run.app",
+      app: "https://ndylens-frontend-staging-157638103135.europe-west1.run.app",
+    },
+    production: null, // switch on once the sign-up handoff is live in the app
+  };
+  let env = null;
+  try {
+    env = new URLSearchParams(window.location.search).get("ndyenv") || sessionStorage.getItem("ndyenv");
+    if (env) sessionStorage.setItem("ndyenv", env);
+  } catch {
+    /* private mode: query string only */
+  }
+  return ENVS[env || "production"] || null;
+})();
+
+async function startStudioSetup(payload, honeypot) {
+  if (!NDY_APP) return null;
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? window.setTimeout(() => ctrl.abort(), 8000) : null;
+  try {
+    const res = await fetch(NDY_APP.api + "/api/v1/signup/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        email: payload.email,
+        phoneNumber: payload.phoneNumber,
+        businessName: payload.businessName,
+        city: payload.businessLocation,
+        photographyType: payload.photographyType,
+        website: honeypot,
+      }),
+      ...(ctrl ? { signal: ctrl.signal } : {}),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && data.code ? NDY_APP.app + "/?signup=" + encodeURIComponent(data.code) : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer) window.clearTimeout(timer);
+  }
+}
+
+// Never throws: it runs after the Sheet write succeeded, inside the block whose catch would
+// otherwise send the application to the Sheet a second time.
+async function offerSetup(payload, honeypot) {
+  try {
+    showSetupButton(await startStudioSetup(payload, honeypot), payload.firstName);
+  } catch {
+    /* the old confirmation stays on screen */
+  }
+}
+
+function showSetupButton(url, firstName) {
+  if (!leadStatus || !url) return;
+  const hi = firstName ? "You’re in, " + firstName + ". " : "You’re in. ";
+  leadStatus.textContent = "";
+  leadStatus.className = "form-status ok";
+  const p = document.createElement("p");
+  p.style.margin = "0 0 12px";
+  p.textContent = hi + "Set up your studio now. Your answers are saved, so there is nothing to type again.";
+  const a = document.createElement("a");
+  a.className = "btn btn-primary full";
+  a.href = url;
+  a.id = "setup-studio";
+  a.innerHTML = 'Set up my studio now <span class="arr">→</span>';
+  a.addEventListener("click", () => Track.send("setup_handoff_click", "early-access", true));
+  leadStatus.append(p, a);
+  if (leadSubmit) leadSubmit.hidden = true; // one button, not two: the application is already in
+}
+
 const leadForm = document.getElementById("lead-form");
 const leadSubmit = document.getElementById("lead-submit");
 const leadStatus = document.getElementById("lead-status");
@@ -982,15 +1067,18 @@ if (leadForm && leadSubmit) {
       leadForm.reset();
       fetchSpots(); // the counter just moved
     };
+    const honeypot = String(formData.get("website") || "");
 
     try {
       const response = await send();
       if (!response.ok) throw new Error("Primary request failed");
       succeed();
+      await offerSetup(payload, honeypot);
     } catch {
       try {
         await send("no-cors");
         succeed();
+        await offerSetup(payload, honeypot);
       } catch {
         Track.send("form_submit_error", "network");
         setLeadStatus("We couldn’t send your application. Please try again, or message us on WhatsApp at +234 803 069 9700.", "err");
