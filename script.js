@@ -709,6 +709,15 @@ const NDY_APP = (function () {
   return ENVS[env || "production"] || null;
 })();
 
+/* "@ade.lens", "ade.lens", "instagram.com/ade.lens/" and a full URL all mean the same account.
+   Kept as the bare handle so the team can search it and the app can link it. */
+function cleanInstagram(raw) {
+  let v = String(raw || "").trim();
+  const m = v.match(/instagram\.com\/([^/?#\s]+)/i);
+  if (m) v = m[1];
+  return v.replace(/^@+/, "").replace(/\/+$/, "").trim().slice(0, 60);
+}
+
 async function startStudioSetup(payload, honeypot) {
   if (!NDY_APP) return null;
   const ctrl = typeof AbortController === "function" ? new AbortController() : null;
@@ -723,6 +732,7 @@ async function startStudioSetup(payload, honeypot) {
         email: payload.email,
         phoneNumber: payload.phoneNumber,
         businessName: payload.businessName,
+        instagram: payload.instagram,
         city: payload.businessLocation,
         photographyType: payload.photographyType,
         website: honeypot,
@@ -980,6 +990,7 @@ if (leadForm && leadSubmit) {
       phoneNumber: String(formData.get("phoneNumber") || "").trim(),
       email: String(formData.get("email") || "").trim(),
       businessName: String(formData.get("businessName") || "").trim(),
+      instagram: cleanInstagram(formData.get("instagram")),
       businessLocation: String(formData.get("businessLocation") || "").trim(),
       businessAge: String(formData.get("businessAge") || ""),
       photographyType: formData.getAll("photographyType").map(String).join(", "),

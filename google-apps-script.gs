@@ -126,6 +126,8 @@ const HEADERS = [
   // inserting mid-way would relabel every column of every lead already recorded.
   // topNeed belongs beside "needs" logically; it goes here for exactly that reason.
   "topNeed",
+  // The studio's Instagram, so the team can see whose work this is (quality check, outreach).
+  "instagram",
 ];
 
 /* sourceBucket/sourceDetail are FIRST touch — where this visitor originally
