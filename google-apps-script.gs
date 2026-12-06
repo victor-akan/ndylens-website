@@ -49,16 +49,15 @@ const NON_COUNTING_STATUSES = ["rejected", "withdrawn", "declined", "duplicate",
 //   victorakan70@         Victor
 //   obidinmadumebi@       Dumebi
 //   dvdchkwm@             Emeka    (Emeka David Chukwuma)
-//   danisonunyime@        Imani    (Unyime "Imani" Ekpo)
 //   uosapphy@             Sapphire (Umoru Sapphire)
 //
 // Added Emeka, Imani and Sapphire 2026-11-09 at Victor's request.
+// Imani (danisonunyime@) REMOVED 2026-12-06 at Victor's request: she left the team on 2026-12-02.
 const NOTIFY_TO = "connect@ndylens.com";
 const NOTIFY_CC = [
   "victorakan70@gmail.com",
   "obidinmadumebi@gmail.com",
   "dvdchkwm@gmail.com",
-  "danisonunyime@gmail.com",
   "uosapphy@gmail.com",
 ].join(",");
 
