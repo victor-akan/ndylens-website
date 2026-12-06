@@ -25,7 +25,13 @@ grep -rl "https://app.ndylens.com" staging/site --include='*.html' --include='*.
 grep -q 'env || "production"' staging/site/script.js || { echo "NDY_APP default not found in script.js"; exit 1; }
 sed -i.bak 's#env || "production"#env || "staging"#' staging/site/script.js && rm staging/site/script.js.bak
 
-# 3. Keep it out of search, and label it.
+# 3. No Sheet, no Meta: script.js skips the Sheet and the Lead event when NDY_STAGING is set, and the
+#    pixel script is swapped for an empty one so not even a PageView reaches the ad account.
+find staging/site -name '*.html' | while read -r f; do
+  perl -0pi -e 's{<head>}{<head><script>window.NDY_STAGING=true;</script>}i; s{https://connect\.facebook\.net/en_US/fbevents\.js}{data:text/javascript,}g' "$f"
+done
+
+# 4. Keep it out of search, and label it.
 printf 'User-agent: *\nDisallow: /\n' > staging/site/robots.txt
 export TAG='<div style="position:fixed;left:10px;bottom:10px;z-index:99999;background:#E0A93B;color:#0D0D0D;font:700 11px/1 Inter,sans-serif;letter-spacing:.08em;padding:6px 9px;border-radius:6px;pointer-events:none">STAGING</div>'
 find staging/site -name '*.html' | while read -r f; do
@@ -35,4 +41,6 @@ done
 # Checks: nothing still points at the live app, and the form defaults to staging.
 ! grep -rq "https://app.ndylens.com" staging/site --include='*.html' --include='*.js' || { echo "live app link left"; exit 1; }
 grep -q 'env || "staging"' staging/site/script.js
+! grep -rq "connect.facebook.net/en_US/fbevents.js" staging/site --include='*.html' || { echo "Meta pixel left in"; exit 1; }
+grep -q "window.NDY_STAGING=true" staging/site/early-access.html
 echo "staging site built: $(find staging/site -name '*.html' | wc -l | tr -d ' ') pages"

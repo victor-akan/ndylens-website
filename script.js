@@ -1,3 +1,8 @@
+// The staging copy of the site (staging/build.sh sets window.NDY_STAGING) must never write to the
+// sales Sheet or tell Meta about a lead: test sign-ups would pollute both. It still talks to the
+// staging app, which is the point of it.
+const NDY_STAGING = typeof window !== "undefined" && window.NDY_STAGING === true;
+
 const SHEETS_WEB_APP_URL =
   "https://script.google.com/macros/s/AKfycbyGBXy3bwitRJQbPUbgDOUrdnjSdMdQy8WhsyFw-gBZBJvNmezr4jYylcze_EK_toGZ/exec";
 
@@ -376,6 +381,7 @@ const Track = (function () {
   function flush(useBeacon) {
     if (!QUEUE.length) return;
     const batch = QUEUE.splice(0, QUEUE.length);
+    if (NDY_STAGING) return; // no visit events from the staging copy
     const body = JSON.stringify({ type: "events", batch });
 
     try {
@@ -751,9 +757,11 @@ async function startStudioSetup(payload, honeypot) {
 
 // Never throws: it runs after the Sheet write succeeded, inside the block whose catch would
 // otherwise send the application to the Sheet a second time.
-async function offerSetup(payload, honeypot) {
+// `pending` is the startStudioSetup promise, started alongside the Sheet write so the button does
+// not wait for the Sheet's cold start AND the app one after the other.
+async function offerSetup(payload, pending) {
   try {
-    showSetupButton(await startStudioSetup(payload, honeypot), payload.firstName);
+    showSetupButton(await pending, payload.firstName);
   } catch {
     /* the old confirmation stays on screen */
   }
@@ -1033,7 +1041,7 @@ if (leadForm && leadSubmit) {
       setLeadStatus("Still sending — this can take a few seconds. Please don’t close the page.");
     }, 6000);
 
-    const send = (mode) =>
+    const send = (mode) => NDY_STAGING ? Promise.resolve({ ok: true }) :
       fetch(SHEETS_WEB_APP_URL, {
         method: "POST",
         ...(mode ? { mode } : {}),
@@ -1058,7 +1066,7 @@ if (leadForm && leadSubmit) {
       // Guarded: an ad blocker (or Meta's script simply failing) must never take the
       // confirmation message down with it - fbq is absent far more often than not.
       try {
-        if (typeof window.fbq === "function") {
+        if (!NDY_STAGING && typeof window.fbq === "function") {
           window.fbq("track", "Lead", {
             content_name: "early-access",
             content_category: payload.photographyType || "(not stated)",
@@ -1079,17 +1087,18 @@ if (leadForm && leadSubmit) {
       fetchSpots(); // the counter just moved
     };
     const honeypot = String(formData.get("website") || "");
+    const setupPending = startStudioSetup(payload, honeypot).catch(() => null);
 
     try {
       const response = await send();
       if (!response.ok) throw new Error("Primary request failed");
       succeed();
-      await offerSetup(payload, honeypot);
+      await offerSetup(payload, setupPending);
     } catch {
       try {
         await send("no-cors");
         succeed();
-        await offerSetup(payload, honeypot);
+        await offerSetup(payload, setupPending);
       } catch {
         Track.send("form_submit_error", "network");
         setLeadStatus("We couldn’t send your application. Please try again, or message us on WhatsApp at +234 803 069 9700.", "err");
