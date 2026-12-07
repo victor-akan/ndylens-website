@@ -82,3 +82,35 @@ release a spot; everything else still counts as taken.
   the visitor's own `localStorage` / `sessionStorage`. `privacy.html` describes
   this in section 2.
 - Tracking is wrapped so that it can never throw or block a form submission.
+
+## Where a visitor came from (rewritten 2026-12-07)
+
+Every page load records two touches before anything is sent:
+
+- **first touch** (`localStorage.ndy_first_touch`): where this visitor came from the very first time.
+- **entry touch** (`sessionStorage.ndy_entry_touch`): where THIS visit came from. Walking from the homepage
+  to the form never overwrites it; only a new tagged link or another site does.
+
+Until 2026-12-07 the first touch was saved only when the form was SUBMITTED, so anyone who read the
+homepage first was recorded as coming from "ndylens.com" (55 of the first 96 applications). The
+dashboard shows those as "not recorded (before 7 Dec)".
+
+Channels (`bucketFromSource` in script.js, `channelOf_` in the Apps Script; keep them in step):
+
+| Channel | Means |
+| --- | --- |
+| `meta ads` | a Meta link ad: `utm_medium=paid` with a meta/facebook/instagram source |
+| `instagram` | our Instagram profile or bio link (Instagram tags it `utm_source=ig&utm_medium=social&utm_content=link_in_bio`), organic OR after a profile-visit ad |
+| `ai assistant` | ChatGPT, Perplexity, Claude, Gemini, Copilot |
+| `direct` | no source at all |
+
+Link ads must carry `utm_source=meta&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}`.
+The ad name (`utm_content`) is saved on every event and every application.
+
+The application also asks **"Where did you hear about NDYLens?"** (`heardAbout`, Leads column AM),
+the only way to tell a profile-visit-ad sign-up from an organic Instagram one.
+
+The Dashboard adds: sign-ups by source (from Leads, one per email, tests and staging left out),
+Meta link ads by campaign (visits, form starts, sign-ups, and which ad), and the answers to the question.
+Staging and laptop traffic (any host that is not ndylens.com) is left out of every count.
+
