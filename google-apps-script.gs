@@ -49,16 +49,15 @@ const NON_COUNTING_STATUSES = ["rejected", "withdrawn", "declined", "duplicate",
 //   victorakan70@         Victor
 //   obidinmadumebi@       Dumebi
 //   dvdchkwm@             Emeka    (Emeka David Chukwuma)
-//   danisonunyime@        Imani    (Unyime "Imani" Ekpo)
 //   uosapphy@             Sapphire (Umoru Sapphire)
 //
 // Added Emeka, Imani and Sapphire 2026-11-09 at Victor's request.
+// Imani (danisonunyime@) REMOVED 2026-12-07 at Victor's request: she left the team on 2026-12-02.
 const NOTIFY_TO = "connect@ndylens.com";
 const NOTIFY_CC = [
   "victorakan70@gmail.com",
   "obidinmadumebi@gmail.com",
   "dvdchkwm@gmail.com",
-  "danisonunyime@gmail.com",
   "uosapphy@gmail.com",
 ].join(",");
 
@@ -126,6 +125,12 @@ const HEADERS = [
   // inserting mid-way would relabel every column of every lead already recorded.
   // topNeed belongs beside "needs" logically; it goes here for exactly that reason.
   "topNeed",
+
+  // Same rule: appended, never inserted. "instagram" is reserved here for the sign-up-flow branch
+  // (the optional Instagram handle), so both branches put heardAbout in the same column (AM).
+  "instagram",
+  // "Where did you hear about NDYLens?", added 2026-12-07 to tell ad sign-ups from organic ones.
+  "heardAbout",
 ];
 
 /* sourceBucket/sourceDetail are FIRST touch — where this visitor originally
@@ -157,7 +162,8 @@ const EVENT_HEADERS = [
   "firstTouchUtmMedium",
   "firstTouchUtmCampaign",
   "landingPage",
-  "host",                // appended last: see the note above
+  "host",                // appended: see the note above
+  "utmContent",          // last touch; the AD NAME on our Meta link ads (added 2026-12-07)
 ];
 
 /* ===================================================================
@@ -413,6 +419,7 @@ function notifyLead_(data) {
     ["What they want help with", data.needs || data.message],
     ["If they could only have ONE", data.topNeed],
     ["Interest level", data.interestLevel],
+    ["Heard about us", data.heardAbout],
     ["Source", source],
     ["Page", data.pageUrl],
     ["Referrer", data.referrer],
@@ -750,7 +757,7 @@ function funnelSummary_() {
     .getValues();
   const iEvent = EVENT_HEADERS.indexOf("event");
   const iSession = EVENT_HEADERS.indexOf("sessionId");
-  const iSource = EVENT_HEADERS.indexOf("sourceBucket");
+  const col = function (h) { return EVENT_HEADERS.indexOf(h); };
 
   const sessions = {};
   const uniq = { page_view: {}, cta_click: {}, form_view: {}, form_start: {}, form_submit_ok: {} };
@@ -758,7 +765,8 @@ function funnelSummary_() {
   rows.forEach(function (r) {
     const name = String(r[iEvent] || "");
     const sid = String(r[iSession] || "");
-    const src = String(r[iSource] || "direct") || "direct";
+    if (isTestTraffic_(r[col("host")], r[col("sourceDetail")])) return;
+    const src = eventChannel_(r, col);
     if (sid) sessions[sid] = true;
 
     if (uniq[name] && sid && !uniq[name][sid]) {
@@ -781,6 +789,153 @@ function funnelSummary_() {
   summary.formStarts = Object.keys(uniq.form_start).length;
   summary.submissions = Object.keys(uniq.form_submit_ok).length;
   return summary;
+}
+
+/* ===================================================================
+   CHANNELS
+   The website files every visit under a "bucket". Until 2026-12-07 it had no
+   bucket for paid ads (our Meta link ads are tagged utm_source=meta and
+   utm_medium=paid, and "meta" matched nothing), counted chatgpt.com as Twitter,
+   and labelled anyone who clicked from our homepage to the form as a
+   "referral" from ndylens.com. The rows already in the sheet keep those old
+   labels, so the dashboard re-derives the channel from the raw columns
+   instead of trusting the stored bucket. Kept in step with bucketFromSource()
+   in script.js.
+   =================================================================== */
+
+const NOT_RECORDED = "not recorded (before 7 Dec)";
+
+function channelOf_(source, medium) {
+  const s = String(source || "").toLowerCase().trim();
+  const m = String(medium || "").toLowerCase().trim();
+  if (!s || s === "direct") return "direct";
+  const paid = /^(paid|cpc|ppc|paid[_-]?social|ads?)$/.test(m);
+  if (paid && /meta|facebook|instagram|^fb$|^ig$/.test(s)) return "meta ads";
+  if (paid) return "paid other";
+  // A click between our own pages. Only old rows say this: the site recorded it as the source
+  // until 2026-12-07, so the real source of those visits was never kept.
+  if (/(^|\.)ndylens\.com$/.test(s)) return NOT_RECORDED;
+  if (/chatgpt|openai|perplexity|claude\.ai|gemini|copilot/.test(s)) return "ai assistant";
+  if (/instagram/.test(s) || s === "ig") return "instagram";
+  if (/facebook/.test(s) || s === "fb" || /(^|\.)fb\.(com|me)$/.test(s)) return "facebook";
+  if (/whatsapp|(^|\.)wa\.me$/.test(s)) return "whatsapp";
+  if (s === "t.co" || /twitter/.test(s) || /(^|\.)x\.com$/.test(s)) return "twitter";
+  if (/tiktok/.test(s)) return "tiktok";
+  if (/youtube/.test(s)) return "youtube";
+  if (/google|bing|duckduckgo|yahoo|ecosia/.test(s)) return "search";
+  return "referral";
+}
+
+/* The staging copy of the website, and anything run from a laptop, is not a
+   real visitor. Live pages are on ndylens.com; rows with no host predate the
+   host column and are kept. */
+function isTestTraffic_(host, detail) {
+  const h = String(host || "").toLowerCase();
+  if (h && !/(^|\.)ndylens\.com$/.test(h)) return true;
+  return /staging|localhost|127\.0\.0\.1/.test(String(detail || "").toLowerCase());
+}
+
+/* An event's first-touch channel. The first-touch utm columns are the truth
+   when filled. Before 2026-12-07 they were filled only after an application,
+   so for every other row the visit's own utm columns stand in when the stored
+   source IS that utm source (the visitor landed on the tagged link). */
+function eventChannel_(r, col) {
+  const detail = String(r[col("sourceDetail")] || "");
+  const fSrc = String(r[col("firstTouchUtmSource")] || "");
+  if (fSrc) return channelOf_(fSrc, r[col("firstTouchUtmMedium")]);
+  const uSrc = String(r[col("utmSource")] || "");
+  if (uSrc && uSrc === detail) return channelOf_(uSrc, r[col("utmMedium")]);
+  return channelOf_(detail, "");
+}
+
+/* "founder+led+intro", "founder_led_intro" and "founder led intro" are one ad. */
+function adLabel_(value, fallback) {
+  const v = String(value || "").replace(/[+_]/g, " ").replace(/\s+/g, " ").trim();
+  return v || fallback;
+}
+
+/* Reads the Leads tab by header NAME. The early rows sit three columns right of
+   their headers (see the orphan note on HEADERS), which only touches the tail
+   columns, not the ones read here. */
+function readLeads_() {
+  const sheet = getSpreadsheet_().getSheetByName(SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const header = sheet
+    .getRange(1, 1, 1, sheet.getLastColumn())
+    .getValues()[0]
+    .map(function (c) { return String(c || "").trim(); });
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, header.length).getValues();
+  return rows.map(function (r) {
+    const o = {};
+    header.forEach(function (h, i) { if (h && !(h in o)) o[h] = r[i]; });
+    return o;
+  });
+}
+
+/* Real applications only: one per email, no tests, nothing from staging. */
+function countableLeads_() {
+  const seen = {};
+  return readLeads_().filter(function (l) {
+    const email = String(l.email || "").trim().toLowerCase();
+    if (!email || seen[email]) return false;
+    // The early rows keep their status in the orphan column (legacyStatus), so check both.
+    const statuses = [l.status, l.legacyStatus].map(function (v) { return String(v || "").trim().toLowerCase(); });
+    if (statuses.some(function (v) { return NON_COUNTING_STATUSES.indexOf(v) !== -1; })) return false;
+    let host = "";
+    try { host = String(l.pageUrl || "").split("/")[2] || ""; } catch (e) {}
+    if (isTestTraffic_(host, l.sourceDetail)) return false;
+    seen[email] = true;
+    return true;
+  });
+}
+
+/* A lead's channel. An ad click anywhere on the way in (first OR last touch)
+   counts as the ad: that is what we are paying to find out. Otherwise first
+   touch, falling back to last touch when first touch was the "ndylens.com"
+   non-answer the old site recorded. */
+function leadChannel_(l) {
+  const first = channelOf_(l.firstTouchUtmSource || l.sourceDetail, l.firstTouchUtmMedium);
+  const last = channelOf_(l.lastTouchUtmSource || l.lastTouchSourceDetail, l.lastTouchUtmMedium);
+  if (first === "meta ads" || last === "meta ads") return "meta ads";
+  if ((first === "direct" || first === NOT_RECORDED) && last !== "direct" && last !== NOT_RECORDED) return last;
+  return first;
+}
+
+/* The Meta ad a lead clicked, as [campaign, ad]. From 2026-12-07 our link ads carry
+   utm_campaign={{campaign.name}} and utm_content={{ad.name}}. Older tags put a
+   campaign ID in utm_campaign, which is shown as is. */
+function leadAd_(l) {
+  if (channelOf_(l.lastTouchUtmSource, l.lastTouchUtmMedium) === "meta ads") {
+    return [adLabel_(l.lastTouchUtmCampaign, "(campaign not tagged)"), adLabel_(l.lastTouchUtmContent, "(ad name not tagged)")];
+  }
+  return [adLabel_(l.firstTouchUtmCampaign, "(campaign not tagged)"), "(ad name not tagged)"];
+}
+
+/* Visits and form starts per Meta CAMPAIGN, from Events (unique sessions).
+   Keyed by campaign, not ad, because visits before 2026-12-07 never saved the
+   ad name, only the campaign. */
+function adFunnel_() {
+  const ev = getSpreadsheet_().getSheetByName(EVENTS_SHEET_NAME);
+  const out = {};
+  if (!ev || ev.getLastRow() < 2) return out;
+  const col = function (h) { return EVENT_HEADERS.indexOf(h); };
+  const rows = ev.getRange(2, 1, ev.getLastRow() - 1, EVENT_HEADERS.length).getValues();
+  const seen = {};
+  rows.forEach(function (r) {
+    if (isTestTraffic_(r[col("host")], r[col("sourceDetail")])) return;
+    if (channelOf_(r[col("utmSource")], r[col("utmMedium")]) !== "meta ads") return;
+    const name = String(r[col("event")] || "");
+    if (name !== "page_view" && name !== "form_start") return;
+    const sid = String(r[col("sessionId")] || "");
+    const camp = adLabel_(r[col("utmCampaign")], "(campaign not tagged)");
+    const key = name + "|" + sid + "|" + camp;
+    if (!sid || seen[key]) return;
+    seen[key] = true;
+    if (!out[camp]) out[camp] = { visits: 0, starts: 0 };
+    if (name === "page_view") out[camp].visits++;
+    else out[camp].starts++;
+  });
+  return out;
 }
 
 function rebuildDashboard() {
@@ -853,6 +1008,71 @@ function rebuildDashboard() {
     out.push(["Answered", topNeedTotal, ""]);
   }
 
+  /* Sign-ups by channel, counted from the Leads tab rather than from the
+     form_submit_ok event, because an application is the thing being counted. */
+  const leads = countableLeads_();
+  const boldRows = [];
+  const byChannel = {};
+  const byAd = {};
+  const heard = {};
+  leads.forEach(function (l) {
+    const ch = leadChannel_(l);
+    byChannel[ch] = (byChannel[ch] || 0) + 1;
+    if (ch === "meta ads") {
+      const ca = leadAd_(l);
+      if (!byAd[ca[0]]) byAd[ca[0]] = { n: 0, ads: {} };
+      byAd[ca[0]].n++;
+      byAd[ca[0]].ads[ca[1]] = (byAd[ca[0]].ads[ca[1]] || 0) + 1;
+    }
+    const h = String(l.heardAbout || "").trim();
+    if (h) heard[h] = (heard[h] || 0) + 1;
+  });
+  const desc = function (obj) {
+    return Object.keys(obj).sort(function (a, b) { return obj[b] - obj[a]; });
+  };
+
+  out.push(["", ""]);
+  boldRows.push(out.length + 1);
+  out.push(["SIGN-UPS BY SOURCE (real applications, one per email)", ""]);
+  out.push(["Source", "Sign-ups", "Share"]);
+  desc(byChannel).forEach(function (k) {
+    out.push([k, byChannel[k], pct(byChannel[k], leads.length)]);
+  });
+  out.push(["Total", leads.length, ""]);
+  out.push(["\"meta ads\" = clicked a link ad. A profile-visit ad that led to a bio-link tap shows as \"instagram\"; the question below is how to tell those apart.", ""]);
+
+  const ads = adFunnel_();
+  Object.keys(byAd).forEach(function (k) { if (!ads[k]) ads[k] = { visits: 0, starts: 0 }; });
+  const signups = function (k) { return byAd[k] ? byAd[k].n : 0; };
+  out.push(["", ""]);
+  boldRows.push(out.length + 1);
+  out.push(["META LINK ADS, BY CAMPAIGN", ""]);
+  if (!Object.keys(ads).length) {
+    out.push(["No link-ad visits recorded yet", ""]);
+  } else {
+    out.push(["Campaign", "Visits", "Form starts", "Sign-ups", "Visit→Sign-up", "Sign-ups by ad"]);
+    Object.keys(ads)
+      .sort(function (a, b) { return signups(b) - signups(a) || ads[b].visits - ads[a].visits; })
+      .forEach(function (k) {
+        const per = byAd[k]
+          ? Object.keys(byAd[k].ads).map(function (ad) { return ad + ": " + byAd[k].ads[ad]; }).join(", ")
+          : "";
+        out.push([k, ads[k].visits, ads[k].starts, signups(k), pct(signups(k), ads[k].visits), per]);
+      });
+  }
+
+  const heardTotal = Object.keys(heard).reduce(function (n, k) { return n + heard[k]; }, 0);
+  out.push(["", ""]);
+  boldRows.push(out.length + 1);
+  out.push(["WHERE THEY HEARD ABOUT US (their own answer)", ""]);
+  if (!heardTotal) {
+    out.push(["Nobody has answered this yet (asked from 7 Dec 2026)", ""]);
+  } else {
+    out.push(["Answer", "Sign-ups", "Share"]);
+    desc(heard).forEach(function (k) { out.push([k, heard[k], pct(heard[k], heardTotal)]); });
+    out.push(["Answered", heardTotal, ""]);
+  }
+
   const width = 7;
   const padded = out.map(function (r) {
     const copy = r.slice();
@@ -867,6 +1087,7 @@ function rebuildDashboard() {
   });
   sh.getRange(21, 1, 1, width).setFontWeight("bold");
   sh.getRange(topNeedHeadingRow, 1, 1, width).setFontWeight("bold");
+  boldRows.forEach(function (row) { sh.getRange(row, 1, 1, width).setFontWeight("bold"); });
   sh.setColumnWidth(1, 260);
   sh.setColumnWidth(2, 120);
   return "Dashboard rebuilt";

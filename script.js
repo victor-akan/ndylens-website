@@ -233,48 +233,126 @@ function parseHost(url) {
   }
 }
 
-function bucketFromSource(host) {
-  if (!host) return "direct";
-  const value = host.toLowerCase();
-  if (/instagram|ig/.test(value)) return "instagram";
-  if (/facebook|fb\.|fbclid/.test(value)) return "facebook";
-  if (/whatsapp|wa\.me/.test(value)) return "whatsapp";
-  if (/t\.co|twitter|x\.com/.test(value)) return "twitter";
-  if (/tiktok/.test(value)) return "tiktok";
-  if (/google|bing|duckduckgo/.test(value)) return "search";
-  if (/youtube/.test(value)) return "youtube";
+/* Which channel a visit came from. `source` is utm_source when the link carried one, otherwise
+   the referring host. `medium` is utm_medium.
+
+   Paid traffic is told apart by its MEDIUM, not its source: our Meta link ads are tagged
+   utm_source=meta&utm_medium=paid, and "meta" matches none of the social words, so until
+   2026-12-07 every ad visit and every ad sign-up was filed as "referral".
+
+   Host checks are anchored. "t.co" used to be a bare substring test, so chatgpt.com (chatgp-T.CO-m)
+   was counted as Twitter, and a bare "ig" would match any host containing those two letters. */
+function bucketFromSource(source, medium) {
+  const s = String(source || "").toLowerCase();
+  const m = String(medium || "").toLowerCase();
+  if (!s || s === "direct") return "direct";
+  const paid = /^(paid|cpc|ppc|paid[_-]?social|ads?)$/.test(m);
+  const meta = /meta|facebook|instagram|^fb$|^ig$/.test(s);
+  if (paid && meta) return "meta ads";
+  if (paid) return "paid other";
+  if (/chatgpt|openai|perplexity|claude\.ai|gemini|copilot/.test(s)) return "ai assistant";
+  if (/instagram/.test(s) || s === "ig") return "instagram";
+  if (/facebook/.test(s) || s === "fb" || /(^|\.)fb\.(com|me)$/.test(s)) return "facebook";
+  if (/whatsapp|(^|\.)wa\.me$/.test(s)) return "whatsapp";
+  if (s === "t.co" || /twitter/.test(s) || /(^|\.)x\.com$/.test(s)) return "twitter";
+  if (/tiktok/.test(s)) return "tiktok";
+  if (/youtube/.test(s)) return "youtube";
+  if (/google|bing|duckduckgo|yahoo|ecosia/.test(s)) return "search";
   return "referral";
+}
+
+/* Our own pages. A visitor clicking from the homepage to the form arrives with
+   referrer www.ndylens.com, which says nothing about where they came from. */
+function isOwnHost(host) {
+  const h = String(host || "").toLowerCase();
+  return !!h && (h === window.location.hostname.replace(/^www\./, "") || /(^|\.)ndylens\.com$/.test(h));
 }
 
 function currentTouch() {
   const params = new URLSearchParams(window.location.search);
   const utmSource = params.get("utm_source") || "";
+  const utmMedium = params.get("utm_medium") || "";
   const refHost = parseHost(document.referrer);
   return {
-    sourceBucket: bucketFromSource(utmSource || refHost),
+    sourceBucket: bucketFromSource(utmSource || refHost, utmMedium),
     sourceDetail: utmSource || refHost || "direct",
     utmSource,
-    utmMedium: params.get("utm_medium") || "",
+    utmMedium,
     utmCampaign: params.get("utm_campaign") || "",
     utmContent: params.get("utm_content") || "",
     utmTerm: params.get("utm_term") || "",
     referrer: document.referrer || "",
     landingPage: window.location.href,
+    // A click from one of our own pages to another, with no campaign tag on the link.
+    internal: !utmSource && isOwnHost(refHost),
   };
 }
 
-function getLeadAttribution() {
-  const lastTouch = currentTouch();
-  let firstTouch = lastTouch;
+/* Re-derive the bucket from what a stored touch recorded. Browsers still hold first touches saved
+   by the old rules (a Meta ad visit stored as "referral"), and this puts them in the right place. */
+function rebucket(t) {
+  if (!t) return t;
+  return Object.assign({}, t, { sourceBucket: bucketFromSource(t.utmSource || t.sourceDetail, t.utmMedium) });
+}
+
+function readTouch(store, key) {
   try {
-    const stored = localStorage.getItem("ndy_first_touch");
-    if (stored) firstTouch = JSON.parse(stored);
-    else localStorage.setItem("ndy_first_touch", JSON.stringify(lastTouch));
+    const raw = store.getItem(key);
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    // Storage can be blocked; last-touch data still gets submitted.
+    return null;
   }
+}
+
+function writeTouch(store, key, t) {
+  try {
+    store.setItem(key, JSON.stringify(t));
+  } catch {
+    /* blocked storage: the current page's touch is still used */
+  }
+}
+
+/* A stored touch that only says "came from our own site" is not a source. Until 2026-12-07 the
+   first touch was saved at the moment of SUBMITTING, so anyone who read the homepage and then
+   opened the form was saved as "ndylens.com" (55 of the first 96 applications). */
+function isUsefulTouch(t) {
+  if (!t) return false;
+  if (t.internal) return false;
+  return !(!t.utmSource && isOwnHost(t.sourceDetail));
+}
+
+/* Run on EVERY page load, before anything is sent:
+   - first touch (localStorage): where this visitor came from the very first time; kept forever.
+   - entry touch (sessionStorage): where THIS visit came from. Set on the first page of a visit,
+     and replaced only by a page that brings a genuinely new source (a tagged link or another
+     site), so clicking around our own pages never overwrites an ad click.
+   A visit that has no real source (typed address, bookmark) still counts as direct. */
+function recordTouches() {
+  const t = currentTouch();
+  if (!readTouch(sessionStorage, "ndy_entry_touch") || isUsefulTouch(t)) {
+    writeTouch(sessionStorage, "ndy_entry_touch", t);
+  }
+  const entry = readTouch(sessionStorage, "ndy_entry_touch") || t;
+  const first = readTouch(localStorage, "ndy_first_touch");
+  if (isUsefulTouch(first)) return;
+  if (isUsefulTouch(entry)) writeTouch(localStorage, "ndy_first_touch", entry);
+  else {
+    // No source at all (typed address, bookmark, or an old "ndylens.com" record): plain direct.
+    writeTouch(localStorage, "ndy_first_touch",
+      Object.assign({}, entry, { sourceBucket: "direct", sourceDetail: "direct", internal: false }));
+  }
+}
+
+function getLeadAttribution() {
+  const now = currentTouch();
+  const entry = readTouch(sessionStorage, "ndy_entry_touch");
+  const lastTouch = rebucket(isUsefulTouch(now) || !entry ? now : entry);
+  const first = readTouch(localStorage, "ndy_first_touch");
+  const firstTouch = rebucket(first || lastTouch);
   return { firstTouch, lastTouch };
 }
+
+recordTouches();
 
 /* ===================================================================
    FUNNEL TRACKING
@@ -338,18 +416,15 @@ const Track = (function () {
   }
 
   function context() {
-    const t = currentTouch();
-    let first = t;
-    try {
-      const stored = localStorage.getItem("ndy_first_touch");
-      if (stored) first = JSON.parse(stored);
-    } catch {}
+    const a = getLeadAttribution();
+    const t = a.lastTouch;
+    const first = a.firstTouch;
     // sourceBucket/sourceDetail are FIRST touch, from localStorage, so every
     // event a visitor ever fires is attributed to where they originally came
-    // from. lastTouch* is where they came from on THIS visit. Both are kept:
-    // first touch answers "which channel found this person", last touch
-    // answers "which channel brought them back today", and for a campaign
-    // they are usually different.
+    // from. The utm* and lastTouch* fields are where THIS visit came from (the
+    // first page of the visit, not the page the event fired on, so walking from
+    // the homepage to the form keeps the ad click). first touch answers "which
+    // channel found this person", last touch "which channel brought them back today".
     return {
       sessionId,
       visitorId,
@@ -361,7 +436,8 @@ const Track = (function () {
       utmSource: t.utmSource,
       utmMedium: t.utmMedium,
       utmCampaign: t.utmCampaign,
-      referrer: t.referrer,
+      utmContent: t.utmContent || "",   // the ad's name on our Meta link ads
+      referrer: document.referrer || "",
       device: device(),
       viewport: (window.innerWidth || 0) + "x" + (window.innerHeight || 0),
       lastTouchBucket: t.sourceBucket,
@@ -903,6 +979,7 @@ if (leadForm && leadSubmit) {
       needs: needs.join(", "),
       topNeed: topNeed,
       interestLevel: String(formData.get("interestLevel") || ""),
+      heardAbout: String(formData.get("heardAbout") || ""),
       message: needs.join(", "),
       pageUrl: window.location.href,
       sessionId: Track.sessionId,

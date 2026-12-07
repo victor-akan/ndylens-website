@@ -86,6 +86,11 @@
                 <div class="check-grid" id="top-need-options"></div>
               </div>
               <label>How interested are you in using NDYLens with your existing clients?*<select name="interestLevel" required><option value="">Select one</option><option>Very interested</option><option>Interested</option><option>I’m curious but want to learn more</option></select></label>
+              <!-- Asked because links cannot see everything: someone who saw a profile-visit ad, opened our
+                   Instagram and tapped the bio link arrives tagged "instagram", the same as someone who found
+                   the page on their own. Their own answer is the only way to tell an ad sign-up from an
+                   organic one. The value is what lands in the Sheet, so keep it short and stable. -->
+              <label>Where did you hear about NDYLens?*<select name="heardAbout" required><option value="">Select one</option><option value="Instagram or Facebook ad">An ad on Instagram or Facebook</option><option value="Instagram page or post">Our Instagram page or a post</option><option value="Friend or photographer">A friend or another photographer</option><option value="WhatsApp">WhatsApp (a message or status)</option><option value="Google search">Google search</option><option value="ChatGPT or other AI">ChatGPT or another AI</option><option value="Other">Other</option></select></label>
             </fieldset>
 
             <div class="next-step"><small>What happens next</small><b>We’ll email you to confirm</b><p>Send your application and we’ll follow up on WhatsApp or by email to set up your account. Early access is free for 6 weeks. There is nothing to pay, and no card is needed.</p></div>
@@ -98,6 +103,6 @@
       </div>
     </section>
   </main>
-  <script src="script.js?v=5d23cfe5"></script>
+  <script src="script.js?v=f856dd74"></script>
 </body>
 </html>
