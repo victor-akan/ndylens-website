@@ -747,7 +747,16 @@ async function startStudioSetup(payload, honeypot) {
     });
     if (!res.ok) return null;
     const data = await res.json();
-    return data && data.code ? NDY_APP.app + "/?signup=" + encodeURIComponent(data.code) : null;
+    if (!data || !data.code) return null;
+    // The visitor id rides along so the app's steps (link opened, Google, studio created) join this
+    // visit's own events: one person, read end to end.
+    const v = Track.visitorId ? "&v=" + encodeURIComponent(Track.visitorId) : "";
+    return {
+      url: NDY_APP.app + "/?signup=" + encodeURIComponent(data.code) + v,
+      signIn: NDY_APP.app + "/",
+      returning: !!data.returning,
+      hasStudio: !!data.has_studio,
+    };
   } catch {
     return null;
   } finally {
@@ -767,21 +776,62 @@ async function offerSetup(payload, pending) {
   }
 }
 
-function showSetupButton(url, firstName) {
-  if (!leadStatus || !url) return;
-  const hi = firstName ? "You’re in, " + firstName + ". " : "You’re in. ";
+// What the visitor sees after submitting, when the app handoff is on (UX panel, 2026-12-07).
+// Honest about a repeat: studios are public businesses, so "you have signed up before" hides nothing
+// and saves a real person from wondering. No "free", no "3 minutes": plans are paid, and the time
+// has never been measured.
+function setupCopy(setup, firstName) {
+  const name = firstName ? ", " + firstName : "";
+  if (setup.hasStudio) {
+    return {
+      lines: ["Welcome back" + name + ". You already have a studio on NDYLens.",
+              "Sign in with the Google account you used to open it."],
+      button: "Sign in", href: setup.signIn, small: "",
+    };
+  }
+  if (setup.returning) {
+    return {
+      lines: ["Welcome back" + name + ". You have signed up before.",
+              "Tap below to carry on setting up your studio. We have also emailed you the link again."],
+      button: "Set up my studio", href: setup.url, small: "Takes a few minutes. You can pause anytime.",
+    };
+  }
+  return {
+    lines: ["Thanks" + name + ". Your studio is ready to set up.",
+            "Tap below and sign in with Google. We have filled in what you told us."],
+    button: "Set up my studio", href: setup.url,
+    small: "Takes a few minutes. You can pause anytime. We have also emailed you this link.",
+  };
+}
+
+function showSetupButton(setup, firstName) {
+  if (!leadStatus || !setup || !setup.url) return;
+  const c = setupCopy(setup, firstName);
   leadStatus.textContent = "";
   leadStatus.className = "form-status ok";
-  const p = document.createElement("p");
-  p.style.margin = "0 0 12px";
-  p.textContent = hi + "Set up your studio now. Your answers are saved, so there is nothing to type again.";
+  c.lines.forEach((line, i) => {
+    const p = document.createElement("p");
+    p.style.margin = i === c.lines.length - 1 ? "0 0 12px" : "0 0 6px";
+    if (i === 0) p.style.fontWeight = "600";
+    p.textContent = line;
+    leadStatus.append(p);
+  });
   const a = document.createElement("a");
   a.className = "btn btn-primary full";
-  a.href = url;
+  a.href = c.href;
   a.id = "setup-studio";
-  a.innerHTML = 'Set up my studio now <span class="arr">→</span>';
-  a.addEventListener("click", () => Track.send("setup_handoff_click", "early-access", true));
-  leadStatus.append(p, a);
+  a.innerHTML = c.button + ' <span class="arr">→</span>';
+  const kind = setup.hasStudio ? "has-studio" : setup.returning ? "returning" : "new";
+  a.addEventListener("click", () => Track.send("setup_handoff_click", kind, true));
+  leadStatus.append(a);
+  if (c.small) {
+    const s = document.createElement("p");
+    s.style.margin = "10px 0 0";
+    s.style.fontSize = "13px";
+    s.style.opacity = "0.75";
+    s.textContent = c.small;
+    leadStatus.append(s);
+  }
   if (leadSubmit) leadSubmit.hidden = true; // one button, not two: the application is already in
 }
 
@@ -1065,15 +1115,25 @@ if (leadForm && leadSubmit) {
       //
       // Guarded: an ad blocker (or Meta's script simply failing) must never take the
       // confirmation message down with it - fbq is absent far more often than not.
-      try {
-        if (!NDY_STAGING && typeof window.fbq === "function") {
-          window.fbq("track", "Lead", {
-            content_name: "early-access",
-            content_category: payload.photographyType || "(not stated)",
-          });
+      const fireLead = () => {
+        try {
+          if (!NDY_STAGING && typeof window.fbq === "function") {
+            window.fbq("track", "Lead", {
+              content_name: "early-access",
+              content_category: payload.photographyType || "(not stated)",
+            });
+          }
+        } catch {
+          /* analytics is never worth breaking a submission over */
         }
-      } catch {
-        /* analytics is never worth breaking a submission over */
+      };
+      // A repeat is not a new lead (UX panel, 2026-12-07): counting it again teaches the ads that
+      // people who re-submit are the audience. With the app handoff on we know, so wait for it;
+      // if the app cannot be reached, count it as before.
+      if (NDY_APP) {
+        setupPending.then((r) => { if (!(r && (r.returning || r.hasStudio))) fireLead(); });
+      } else {
+        fireLead();
       }
 
       const inbox = payload.email ? " to " + payload.email : "";
