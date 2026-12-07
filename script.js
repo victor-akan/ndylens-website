@@ -320,6 +320,13 @@ function writeTouch(store, key, t) {
 /* A stored touch that only says "came from our own site" is not a source. Until 2026-12-07 the
    first touch was saved at the moment of SUBMITTING, so anyone who read the homepage and then
    opened the form was saved as "ndylens.com" (55 of the first 96 applications). */
+/* A touch that names a real source: a tagged link or another site. "direct" is a valid first
+   touch, but it must never REPLACE a source within a visit: a reload, a typed address or an in-app
+   browser that drops the referrer would otherwise wipe out the ad click that started the visit. */
+function hasSource(t) {
+  return isUsefulTouch(t) && !!t.sourceDetail && t.sourceDetail !== "direct";
+}
+
 function isUsefulTouch(t) {
   if (!t) return false;
   if (t.internal) return false;
@@ -334,7 +341,7 @@ function isUsefulTouch(t) {
    A visit that has no real source (typed address, bookmark) still counts as direct. */
 function recordTouches() {
   const t = currentTouch();
-  if (!readTouch(sessionStorage, "ndy_entry_touch") || isUsefulTouch(t)) {
+  if (!readTouch(sessionStorage, "ndy_entry_touch") || hasSource(t)) {
     writeTouch(sessionStorage, "ndy_entry_touch", t);
   }
   const entry = readTouch(sessionStorage, "ndy_entry_touch") || t;
@@ -351,7 +358,7 @@ function recordTouches() {
 function getLeadAttribution() {
   const now = currentTouch();
   const entry = readTouch(sessionStorage, "ndy_entry_touch");
-  const lastTouch = rebucket(isUsefulTouch(now) || !entry ? now : entry);
+  const lastTouch = rebucket(hasSource(now) || !entry ? now : entry);
   const first = readTouch(localStorage, "ndy_first_touch");
   const firstTouch = rebucket(first || lastTouch);
   return { firstTouch, lastTouch };
