@@ -279,9 +279,9 @@ NDYLens is built for photographers who need a more dependable way to manage clie
 
 The current platform supports client and booking management, payment and outstanding-balance tracking, WhatsApp follow-ups, portfolio presentation and galleries for selection, editing notes and picture delivery. Photographers can choose to handle follow-ups manually with reminders or set messages to go out automatically according to their setup.
 
-Existing client information can also be imported instead of entering every record from the beginning. Guided onboarding helps the studio set up its workflow.
+Existing client information can also be imported instead of entering every record from the beginning. A guided setup in the app helps the studio get started in minutes, and a real person helps on WhatsApp if needed.
 
-If you want to organise client conversations around clear records and next actions, [apply for NDYLens early access](/early-access.html).
+If you want to organise client conversations around clear records and next actions, [get NDYLens early access](/early-access.html).
 
 ## Turn each chat into a dependable next step
 

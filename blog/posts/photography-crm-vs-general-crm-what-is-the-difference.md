@@ -232,7 +232,7 @@ NDYLens is a photography CRM built for Nigerian photographers. Its current websi
 
 The focus is the relationship around each shoot and what should happen next. Client information, booking history and important dates remain connected so a completed job does not disappear into an old chat.
 
-You can review the NDYLens features on the homepage or apply for early access using the call to action below.
+You can review the NDYLens features on the homepage or get early access using the call to action below.
 
 ## Choose the system that reduces operational gaps
 

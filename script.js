@@ -56,6 +56,80 @@ if ("IntersectionObserver" in window) {
 }
 
 /* ===================================================================
+   AD ANGLES: one first line per ad
+   -------------------------------------------------------------------
+   An ad can link to ?angle=portfolio | ratecard | retention | bookings.
+   The angle swaps ONLY the hero headline and the line under it; the page's
+   own HTML is the default, so no angle, an unknown angle, or no JavaScript
+   all show today's hero exactly. "retention" IS today's hero (it is already
+   about past clients coming back), so it changes nothing on screen but is
+   still remembered and counted.
+
+   The angle is kept in sessionStorage so it survives index -> early-access
+   in the same tab. On early-access.html the h1 is the offer itself (6 weeks
+   free), so only the paragraph under it changes there.
+
+   Runs before the typewriter: once the headline is replaced, the typewriter
+   finds nothing to animate and stays off.
+   =================================================================== */
+const ANGLES = {
+  portfolio: {
+    head: ["Show clients your best work,", "as a story"],
+    sub: "Turn a past shoot into a magazine-style story on your own booking page. Clients see your work, then book you.",
+  },
+  ratecard: {
+    head: ["Your prices,", "clear on one page"],
+    sub: "Snap your rate card and we turn it into a booking page clients can pick a package from and pay a deposit.",
+  },
+  retention: null, // today's hero, unchanged
+  bookings: {
+    head: ["Get booked", "without the back and forth"],
+    sub: "One link for bookings, deposits and invoices, so clients can book you any time, even while you shoot.",
+  },
+};
+
+const NDY_ANGLE = (function () {
+  let angle = null;
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("angle");
+    if (fromUrl !== null) {
+      const key = fromUrl.trim().toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(ANGLES, key)) return null; // unknown: today's hero
+      angle = key;
+      sessionStorage.setItem("ndy_angle", angle);
+    } else {
+      const stored = sessionStorage.getItem("ndy_angle");
+      if (stored && Object.prototype.hasOwnProperty.call(ANGLES, stored)) angle = stored;
+    }
+  } catch {
+    /* blocked storage: the URL alone still works on this page */
+  }
+  return angle;
+})();
+
+(function applyAngle() {
+  const copy = NDY_ANGLE && ANGLES[NDY_ANGLE];
+  document.documentElement.setAttribute("data-angle", NDY_ANGLE || "default");
+  if (!copy) return;
+
+  // Home page hero.
+  const title = document.querySelector(".hero .hero-title");
+  if (title) {
+    title.textContent = copy.head[0] + " ";
+    const teal = document.createElement("span");
+    teal.className = "ink-teal";
+    teal.textContent = copy.head[1];
+    title.append(teal);
+  }
+  const heroSub = document.querySelector(".hero .hero-sub");
+  if (heroSub) heroSub.textContent = copy.sub;
+
+  // Early-access page: the offer headline stays, the line under it follows the ad.
+  const offerSub = document.querySelector("[data-angle-sub]");
+  if (offerSub) offerSub.textContent = copy.sub;
+})();
+
+/* ===================================================================
    ROTATING HERO SCENES
    -------------------------------------------------------------------
    One client, three moments a photographer could be re-booked for. The
@@ -444,7 +518,8 @@ const Track = (function () {
 })();
 
 Track.start();
-Track.send("page_view", document.title);
+// The ad angle rides in the existing detail column (the Events sheet has no angle column).
+Track.send("page_view", document.title + (NDY_ANGLE ? " · angle:" + NDY_ANGLE : ""));
 
 /* ── CTA clicks ─────────────────────────────────────────────────────
    Anything that points at the application, plus anything explicitly
@@ -1081,7 +1156,7 @@ if (leadForm && leadSubmit) {
     const previousLabel = leadSubmit.innerHTML;
     leadSubmit.disabled = true;
     leadSubmit.textContent = "Sending…";
-    setLeadStatus("Sending your application…");
+    setLeadStatus("Sending your details…");
 
     // Apps Script cold-starts, and the first request after an idle period can
     // take 20-30 seconds. A status line frozen on "Sending…" for that long
@@ -1138,9 +1213,9 @@ if (leadForm && leadSubmit) {
 
       const inbox = payload.email ? " to " + payload.email : "";
       setLeadStatus(
-        "Application received. We’ve sent a confirmation" + inbox +
-          " — check your inbox, and your spam folder if it isn’t there. " +
-          "The NDYLens team will follow up on WhatsApp or by email.",
+        "Got it. We’ve sent a confirmation" + inbox +
+          ": check your inbox, and your spam folder if it isn’t there. " +
+          "Stuck at any point? A real person helps on WhatsApp at +234 803 069 9700.",
         "ok"
       );
       leadForm.reset();
@@ -1161,7 +1236,7 @@ if (leadForm && leadSubmit) {
         await offerSetup(payload, setupPending);
       } catch {
         Track.send("form_submit_error", "network");
-        setLeadStatus("We couldn’t send your application. Please try again, or message us on WhatsApp at +234 803 069 9700.", "err");
+        setLeadStatus("We couldn’t send your details. Please try again, or message us on WhatsApp at +234 803 069 9700.", "err");
       }
     } finally {
       window.clearTimeout(slowNotice);

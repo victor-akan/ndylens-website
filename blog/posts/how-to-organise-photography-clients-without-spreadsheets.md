@@ -208,7 +208,7 @@ NDYLens is a photography CRM built for Nigerian photographers. It keeps client c
 
 That means the information you collect can support the next action instead of remaining in a forgotten row. A completed booking stays connected to the client, their history and the dates that may lead to another relevant shoot.
 
-You can review the [NDYLens features overview](/#features) or [apply for early access](/early-access.html) if you want a more connected way to manage your studio.
+You can review the [NDYLens features overview](/#features) or [get early access](/early-access.html) if you want a more connected way to manage your studio.
 
 ## A better system should make the next step obvious
 
