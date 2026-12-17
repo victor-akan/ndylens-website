@@ -1906,6 +1906,12 @@ if (leadForm && leadSubmit) {
           return;
         }
       }
+      // Tell the Sheet what the app said, so its script emails the person only when the app did not
+      // (expert panel 2026-12-17: one email per person, never two). Bounded by the app call's own
+      // 8-second timeout; anything but an answer counts as "none" and they get the fallback email.
+      const setup = await setupPending;
+      payload.appSetup = !setup || setup.refused ? "none"
+        : setup.hasStudio ? "has-studio" : setup.returning ? "returning" : "new";
       const response = await send();
       if (!response.ok) throw new Error("Primary request failed");
       succeed();
