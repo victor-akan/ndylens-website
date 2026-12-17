@@ -463,6 +463,8 @@ p{text-wrap:pretty}
   border-radius:12px;font-size:14px;line-height:1.5;color:var(--fog-hi)}
 .vpanel p{margin:0}
 .vmsg b{color:var(--cream);font-weight:600;overflow-wrap:anywhere}
+.vhint{margin:-2px 0 12px;color:var(--fog);font-size:13px;line-height:1.5}
+.vhint b{color:var(--cream);font-weight:600}
 .vwait,.vsub{display:flex;align-items:center;gap:9px;color:var(--fog);font-size:13px}
 .vspin{width:14px;height:14px;flex:0 0 auto;border-radius:50%;border:2px solid var(--teal-deep);border-top-color:var(--teal);animation:vspin .9s linear infinite}
 @keyframes vspin{to{transform:rotate(360deg)}}
