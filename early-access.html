@@ -34,7 +34,7 @@
        both measurably slowed LCP on a throttled mobile connection because the
        two high-priority font requests competed with the stylesheet. -->
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fraunces-var.woff2?v=b9625584" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=62eab834" />
+  <link rel="stylesheet" href="styles.css?v=b0b8f472" />
 </head>
 <body class="form-page">
   <div class="grain" aria-hidden="true"></div>
@@ -51,7 +51,7 @@
         <aside class="application-offer reveal">
           <span class="eyebrow"><i class="dot gold"></i> Early access</span>
           <h1>Get 6 weeks of NDYLens Studio Pro, free</h1>
-          <p data-angle-sub>NDYLens helps you keep track of your clients, know when they need another shoot and follow up with them automatically on WhatsApp. Plus everything you need to run a successful photography business — from bookings to portfolio and gallery delivery — all in one place.</p>
+          <p data-angle-sub>NDYLens helps you keep track of your clients, know when they need another shoot and follow up with them automatically on WhatsApp. Plus everything you need to run a successful photography business, from bookings to portfolio and gallery delivery, all in one place.</p>
           <div class="offer-price"><b>Free</b><span>for 6 weeks</span></div>
           <p class="offer-compare"><s>Studio Pro ₦63,000 for 3 months</s> · free in early access</p><p class="no-card">No card needed. Nothing charges automatically.</p>
           <div class="spots-note"><span class="live-dot"></span> <span data-spots="long">Early-access spots available.</span></div>
@@ -60,12 +60,49 @@
         </aside>
 
         <div class="application-card reveal" data-reveal-delay="100">
-          <div class="form-heading"><span class="eyebrow"><i class="dot"></i> Ready to get started?</span><h2>Tell us about your studio.</h2><p>Fields marked * are required.</p></div>
+          <div class="form-heading" id="form-heading"><span class="eyebrow"><i class="dot"></i> Ready to get started?</span><h2>Tell us about your studio.</h2><p>Fields marked * are required.</p></div>
           <form class="lead-form application-form" id="lead-form">
+            <div class="lead-summary" id="lead-summary" hidden></div>
             <fieldset>
               <legend><span>1</span> Tell us about you</legend>
               <div class="fr"><label>First name*<input type="text" name="firstName" autocomplete="given-name" required /></label><label>Last name*<input type="text" name="lastName" autocomplete="family-name" required /></label></div>
-              <div class="fr"><label>Email address*<input type="email" name="email" autocomplete="email" required /></label><label>WhatsApp number*<input type="tel" name="phoneNumber" autocomplete="tel" placeholder="+234 801 234 5678" required /></label></div>
+              <!-- Email and WhatsApp number are each proved on this page before submitting (script.js, Verify).
+                   Everything with data-v-* stays hidden unless the app API is on, so the live site (no app API)
+                   keeps its two-column row and behaves exactly as before. With verification on, script.js?v=68c13d1b adds
+                   .is-verifying and the pair stacks, because the code boxes need the full width. -->
+              <div class="fr vpair">
+              <div class="vfield" data-verify="email">
+                <label for="lead-email">Email address*</label>
+                <div class="vrow"><input id="lead-email" type="email" name="email" autocomplete="email" required data-v-input /><button type="button" class="vbtn" data-v-start hidden>Send link</button></div>
+                <div class="vpanel" data-v-panel hidden>
+                  <p class="vmsg">We sent a link to <b data-v-to></b>. Open it and tap Confirm my email, then come back here.</p>
+                  <p class="vwait" data-v-wait><i class="vspin" aria-hidden="true"></i> <span data-v-wait-text>Waiting for you to confirm</span></p>
+                  <p class="vsub">Not there? Check spam or Promotions.</p>
+                  <div class="vactions"><button type="button" class="vlink" data-v-resend disabled>Resend link</button><button type="button" class="vlink" data-v-change>Change email</button></div>
+                </div>
+                <div class="vokrow" data-v-ok hidden><p class="vok">Email confirmed <span aria-hidden="true">✓</span></p><button type="button" class="vlink" data-v-change>Change email</button></div>
+                <p class="verr" data-v-err role="alert" hidden></p>
+              </div>
+              <div class="vfield" data-verify="phone">
+                <label for="lead-phone">WhatsApp number*</label>
+                <div class="vrow"><input id="lead-phone" type="tel" name="phoneNumber" autocomplete="tel" placeholder="+234 801 234 5678" required data-v-input /><button type="button" class="vbtn" data-v-start hidden>Send code</button></div>
+                <div class="vpanel" data-v-panel hidden>
+                  <p class="vmsg">We sent a 6-digit code to <b data-v-to></b> on WhatsApp. Type it here.</p>
+                  <div class="otp" data-v-code role="group" aria-label="6-digit code from WhatsApp">
+                    <input type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" aria-label="Digit 1" />
+                    <input type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" aria-label="Digit 2" />
+                    <input type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" aria-label="Digit 3" />
+                    <input type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" aria-label="Digit 4" />
+                    <input type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" aria-label="Digit 5" />
+                    <input type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" aria-label="Digit 6" />
+                  </div>
+                  <p class="vsub" data-v-expiry>The code expires in 10 minutes.</p>
+                  <div class="vactions"><button type="button" class="vlink" data-v-resend disabled>Resend code</button><button type="button" class="vlink" data-v-change>Change number</button></div>
+                </div>
+                <div class="vokrow" data-v-ok hidden><p class="vok">Number confirmed <span aria-hidden="true">✓</span></p><button type="button" class="vlink" data-v-change>Change number</button></div>
+                <p class="verr" data-v-err role="alert" hidden></p>
+              </div>
+              </div>
             </fieldset>
 
             <fieldset>
@@ -89,9 +126,10 @@
               <label>How interested are you in using NDYLens with your existing clients?*<select name="interestLevel" required><option value="">Select one</option><option>Very interested</option><option>Interested</option><option>I’m curious but want to learn more</option></select></label>
             </fieldset>
 
-            <div class="next-step"><small>What happens next</small><b>Set up your studio straight away</b><p>Submit, and you can set up your studio straight away, in about 15 to 20 minutes. Stuck at any point? A real person helps on WhatsApp. Early access is free for 6 weeks. There is nothing to pay, and no card is needed.</p></div>
+            <div class="next-step"><small>What happens next</small><b>Set up your studio straight away</b><p>Send your details, and you can set up your studio straight away, in about 15 to 20 minutes. Stuck at any point? A real person helps on WhatsApp. Early access is free for 6 weeks. There is nothing to pay, and no card is needed.</p></div>
             <input type="text" name="website" class="hpot" tabindex="-1" autocomplete="off" aria-hidden="true" />
-            <button type="submit" class="btn btn-primary full" id="lead-submit">Set up my studio <span class="arr">→</span></button>
+            <p class="verify-need" id="verify-need" hidden></p>
+            <button type="submit" class="btn btn-primary full" id="lead-submit">Send my details <span class="arr">→</span></button>
             <p class="form-status" id="lead-status" role="status" aria-live="polite"></p>
             <p class="form-fine">By continuing, you agree that the NDYLens team may contact you about early access. Read our <a href="privacy.html">privacy policy</a>.</p>
           </form>
@@ -99,6 +137,6 @@
       </div>
     </section>
   </main>
-  <script src="script.js?v=f25beccd"></script>
+  <script src="script.js?v=68c13d1b"></script>
 </body>
 </html>
