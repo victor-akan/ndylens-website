@@ -843,3 +843,6 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
 }
 @media (max-width:600px){.year-first{grid-template-columns:1fr}.year-first .year-photo{max-width:260px}}
 @media (prefers-reduced-motion:reduce){.year-chip{opacity:1;transform:none;transition:none}.year-line::after{transition:none}}
+.year-result{margin:16px 0 0;width:min(300px,100%)}
+.year-result img{border-radius:16px;border:1px solid var(--line-2)}
+.year-result figcaption{margin-top:8px;color:var(--fog);font-size:13px;letter-spacing:.04em}
