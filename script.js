@@ -149,15 +149,15 @@ const ROTATE_ACCENT = false;
 
 const SCENES = [
   {
-    key: "cake",
-    tag: "His birthday is coming up",
-    msg: "Hi Amaka! 🎂 Your son\u2019s birthday is coming up. Would you like to book a birthday shoot to celebrate?",
+    // Photos: Banko Photography (his own published work, used with his OK).
+    key: "birthday",
+    tag: "Her birthday is coming up",
+    msg: "Hi Amaka! 🎂 Your birthday is coming up. Would you like to book a birthday shoot to celebrate?",
     time: "Sent automatically · 9:02 AM",
     accent: 2,
   },
   {
-    // Photos: Banko Photography (used with his OK). An Igbo traditional
-    // wedding, so an Igbo name: Ifeoma, not Zainab (that name fitted the
+    // An Igbo traditional wedding, so an Igbo name: Ifeoma, not Zainab (that name fitted the
     // Northern ceremony the old stock photo showed). The three scenes are
     // three clients on one photographer's list.
     key: "wedding",
@@ -167,7 +167,7 @@ const SCENES = [
     accent: 0,
   },
   {
-    // The picture is the proposal already shot; the message is the next
+    // The picture is the proposal set already shot; the message is the next
     // booking it leads to. A pre-wedding shoot is booked in the months before
     // the wedding, which is exactly the window a photographer misses.
     key: "proposal",
