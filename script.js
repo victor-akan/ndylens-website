@@ -1230,3 +1230,22 @@ if (leadForm && leadSubmit) {
   price.addEventListener("input", touched);
   update();
 })();
+
+
+/* ── One client, one year: the line fills as the reader scrolls through it ─────── */
+(function yearLine() {
+  const line = document.querySelector("[data-year-line]");
+  if (!line) return;
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const r = line.getBoundingClientRect();
+    const mid = window.innerHeight * 0.6;
+    const p = Math.min(1, Math.max(0, (mid - r.top) / Math.max(1, r.height)));
+    line.style.setProperty("--p", p.toFixed(3));
+  };
+  const onScroll = () => { if (!queued) { queued = true; window.requestAnimationFrame(update); } };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  update();
+})();
