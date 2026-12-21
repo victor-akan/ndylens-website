@@ -859,3 +859,25 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
 .year-status{display:flex;align-items:center;gap:7px;margin:12px 4px 0;color:var(--teal);font-size:12.5px;font-weight:600}
 .year-status svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .year-next .year-note{color:var(--fog)}
+/* Final review fixes (7 experts) */
+.year-future::before{border:0;border-radius:0;width:2px;
+  background:repeating-linear-gradient(to bottom,rgba(42,191,170,.6) 0 6px,transparent 6px 12px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent);mask-image:linear-gradient(to bottom,#000 78%,transparent)}
+.year-coming{position:relative;padding:18px 0}
+.year-coming::before{content:"";position:absolute;left:-25px;top:-44px;bottom:-6px;width:2px;
+  background:repeating-linear-gradient(to bottom,rgba(42,191,170,.6) 0 6px,transparent 6px 12px)}
+.year-end-side{display:none}
+.year-end-main{margin-top:8px}
+@media (min-width:1040px){
+  /* Laptop: the story's heading and ending stay in view on the left; the year runs large on the right. */
+  .year-wrap{max-width:1180px;display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:64px;align-items:start}
+  .year-side{position:sticky;top:120px}
+  .year-end-side{display:flex;margin:36px 0 0}
+  .year-end-side p{font-size:34px}
+  .year-end-main{display:none}
+  .year-line{margin-top:0}
+  .year-step{grid-template-columns:120px 1fr}
+  .year-msg,.year-result{width:min(360px,100%)}
+  .year-first{grid-template-columns:260px 1fr}
+}
+@media (min-width:1040px){.year-step{grid-template-columns:150px 1fr}}
