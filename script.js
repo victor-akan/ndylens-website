@@ -123,10 +123,22 @@ const SCENES = [
   };
   const later = (fn, ms) => chain.push(window.setTimeout(fn, ms));
 
+  // Only the first scene's photo loads with the page; the other two wait until it has
+  // finished loading (or until someone taps a dot), so a phone on mobile data gets the
+  // headline and first photo sooner.
+  const wake = (scene) => scene.querySelectorAll("[data-srcset],[data-src]").forEach((el) => {
+    if (el.dataset.srcset) { el.setAttribute("srcset", el.dataset.srcset); el.removeAttribute("data-srcset"); }
+    if (el.dataset.src) { el.setAttribute("src", el.dataset.src); el.removeAttribute("data-src"); }
+  });
+  const wakeAll = () => scenes.forEach(wake);
+  if (document.readyState === "complete") window.setTimeout(wakeAll, 600);
+  else window.addEventListener("load", () => window.setTimeout(wakeAll, 600));
+
   function show(next) {
     if (next === index) return;
     const from = scenes[index];
     const to = scenes[next];
+    wake(to);
     index = next;
 
     // picture: cross-fade, outgoing drifting further in as it leaves
@@ -699,14 +711,15 @@ function renderSpots(data) {
         style === "long"
           ? "All " + data.total + " early-access spots have been taken."
           : "All " + data.total + " spots taken";
-    } else if (style === "long") {
-      text =
-        data.remaining +
-        " of " +
-        data.total +
-        " early-access spots still available.";
     } else {
-      text = data.remaining + " of " + data.total + " spots left";
+      // Lead with how many photographers are already in: it is real (counted from the
+      // Sheet) and it is the proof the 2026-12-21 review said the page lacked. A bare
+      // "10 of 100 left" read as the usual fake countdown.
+      const taken = Number.isFinite(Number(data.taken)) ? Number(data.taken) : data.total - data.remaining;
+      const joined = taken > 0 ? taken + " photographers have joined. " : "";
+      text = style === "long"
+        ? joined + data.remaining + " of " + data.total + " early-access spots left."
+        : joined + data.remaining + " spots left.";
     }
 
     node.textContent = text;
@@ -948,26 +961,12 @@ if (leadForm && leadSubmit) {
       return;
     }
 
+    // Optional since 2026-12-21 (the design review: an Instagram visitor should not have to
+    // answer a survey to get in). Still sent when answered: one need IS the top need; with two
+    // or more, the pick is sent if they made one and left blank if they did not.
     const needs = formData.getAll("needs").map(String);
-    if (!needs.length) {
-      Track.send("form_validation_fail", "needs");
-      setLeadStatus("Please select at least one way you would like NDYLens to help.", "err");
-      return;
-    }
-
-    // With a single need there is no choice to make, so that need IS the answer and the
-    // question was never shown. With two or more, the pick is required.
     const topNeed =
       needs.length === 1 ? needs[0] : String(formData.get("topNeed") || "");
-    if (!topNeed) {
-      Track.send("form_validation_fail", "topNeed");
-      setLeadStatus("Please choose the one thing you would want first.", "err");
-      if (topNeedOptions) {
-        const first = topNeedOptions.querySelector("input");
-        if (first) first.focus();
-      }
-      return;
-    }
 
     const attribution = getLeadAttribution();
     const payload = {
@@ -1017,7 +1016,7 @@ if (leadForm && leadSubmit) {
     // reads as a hung page, so acknowledge the wait rather than leave them
     // guessing. Cleared in `finally` whichever way the request ends.
     const slowNotice = window.setTimeout(() => {
-      setLeadStatus("Still sending — this can take a few seconds. Please don’t close the page.");
+      setLeadStatus("Still sending. This can take a few seconds, please don’t close the page.");
     }, 6000);
 
     const send = (mode) =>
@@ -1058,7 +1057,7 @@ if (leadForm && leadSubmit) {
       const inbox = payload.email ? " to " + payload.email : "";
       setLeadStatus(
         "Application received. We’ve sent a confirmation" + inbox +
-          " — check your inbox, and your spam folder if it isn’t there. " +
+          ". Check your inbox, and your spam folder if it isn’t there. " +
           "The NDYLens team will follow up on WhatsApp or by email.",
         "ok"
       );
@@ -1202,4 +1201,32 @@ if (leadForm && leadSubmit) {
   }
 
   reduceMq.addEventListener("change", () => (reduceMq.matches ? stop(true) : start()));
+})();
+
+
+/* ── "How much is walking to other photographers?" ─────────────────────────────
+   Two sliders, one naira figure. The assumption is printed on the page (1 in 5 of
+   last year's clients books one more shoot), so the number is honest about itself. */
+(function moneyCalc() {
+  const card = document.querySelector("[data-calc-card]");
+  if (!card) return;
+  const clients = card.querySelector('[data-calc="clients"]');
+  const price = card.querySelector('[data-calc="price"]');
+  const naira = (n) => "\u20a6" + Math.round(n).toLocaleString("en-NG");
+  let tracked = false;
+  const update = () => {
+    const c = Number(clients.value), p = Number(price.value);
+    card.querySelector('[data-calc-out="clients"]').textContent = String(c);
+    card.querySelector('[data-calc-out="price"]').textContent = naira(p);
+    card.querySelector("[data-calc-total]").textContent = naira(Math.round(c / 5) * p);
+  };
+  const touched = () => {
+    update();
+    if (!tracked && window.Track && typeof window.Track.send === "function") {
+      tracked = true; window.Track.send("calc_used", "");
+    }
+  };
+  clients.addEventListener("input", touched);
+  price.addEventListener("input", touched);
+  update();
 })();

@@ -32,6 +32,18 @@ targets += [pathlib.Path("favicon.ico"), pathlib.Path("favicon.png")]
 targets += sorted(root.glob("assets/images/*.[jpwa]*"))   # jpg jpeg png webp avif
 targets += sorted(root.glob("assets/fonts/*.woff2"))
 
+# styles.css asks for the fonts with url(); stamp those too, with the SAME hash the
+# <link rel="preload"> gets. When the two URLs differed (2026-12-21) the phone downloaded
+# the 62 KB headline font twice.
+css = pathlib.Path("styles.css")
+if css.is_file():
+    c0 = css.read_text(encoding="utf-8"); c1 = c0
+    for f in sorted(root.glob("assets/fonts/*.woff2")):
+        fh = hashlib.md5(f.read_bytes()).hexdigest()[:8]
+        c1 = re.sub(r"(url\(['\"]?)" + re.escape(f.as_posix()) + r"(\?v=[0-9a-zA-Z_]+)?", lambda m: m.group(1) + f.as_posix() + "?v=" + fh, c1)
+    if c1 != c0:
+        css.write_text(c1, encoding="utf-8")
+
 digests = {}
 for t in targets:
     if t.is_file():
