@@ -846,11 +846,16 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
 .year-result{margin:16px 0 0;width:min(300px,100%)}
 .year-result img{border-radius:16px;border:1px solid var(--line-2)}
 .year-result figcaption{margin-top:8px;color:var(--fog);font-size:13px;letter-spacing:.04em}
-/* What comes next: faded steps with blank frames, no "Booked" */
-.year-next{opacity:.78}
-.year-next::before{border-style:dashed;background:transparent;box-shadow:none}
-.year-blank{aspect-ratio:4/5;border:1.5px dashed rgba(42,191,170,.35);border-radius:10px;display:grid;place-items:center;
-  background:repeating-linear-gradient(135deg,rgba(42,191,170,.04) 0 10px,transparent 10px 20px)}
-.year-blank span{color:var(--fog);font-size:13px;letter-spacing:.04em}
-.year-last .year-note{color:var(--fog)}
-.year-blank{aspect-ratio:auto;height:96px}
+/* What comes next: messages already lined up. Solid line = happened; dotted = promised. */
+.year-coming{margin:8px 0 22px 34px;display:flex;flex-direction:column;gap:4px}
+.year-coming span{color:var(--teal);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.year-coming b{font-family:var(--disp);font-size:22px;color:var(--cream);font-weight:600}
+.year-future{margin-top:0}
+.year-future::before{background:none;border-left:2px dashed rgba(42,191,170,.45);width:0}
+.year-future::after{display:none}
+.year-next::before{border-style:dashed;background:#0b1312;box-shadow:none}
+.year-queued{background:rgba(16,59,51,.45);border-style:dashed}
+.year-queued p{margin-top:2px}
+.year-status{display:flex;align-items:center;gap:7px;margin:12px 4px 0;color:var(--teal);font-size:12.5px;font-weight:600}
+.year-status svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.year-next .year-note{color:var(--fog)}
