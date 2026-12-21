@@ -751,7 +751,7 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
 
 
 /* ===================== 2026-12-21: review fixes ===================== */
-.hero-fine{margin:14px 0 0;color:var(--fog);font-size:13.5px;line-height:1.55;max-width:440px}
+.hero-fine{margin:14px 0 0;color:var(--fog);font-size:13.5px;line-height:1.55;max-width:440px;display:flex;flex-direction:column;gap:4px}.hero-fine b{color:var(--cream);font-weight:600}
 /* A magazine-style credit up the right edge: clear of the tag (top-left), the dots
    (bottom-right) and the WhatsApp card (bottom-left) at every width. */
 .photo-credit{position:absolute;top:18px;right:10px;z-index:3;writing-mode:vertical-rl;
@@ -786,3 +786,22 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
 .more-q[open] summary::after{content:"\2212"}
 .mq-t{display:flex;flex-direction:column;gap:2px;padding:10px 0}.mq-t small{color:var(--fog);font-size:12.5px}
 .more-q[open]{padding-bottom:14px}
+
+/* Round 2 of the review */
+.photo-credit{color:rgba(255,255,255,.86);text-shadow:0 0 6px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9)}
+.burger{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+.nav-cta .btn-sm{min-height:44px;display:inline-flex;align-items:center}
+.ghost-link{min-height:44px;display:inline-flex;align-items:center}
+.early-card .ticks li:last-child:nth-child(odd){grid-column:1 / -1}
+.next-step b{font-family:var(--disp);font-weight:600;font-size:20px}
+.form-status:empty{display:none}
+.lead-form legend{display:flex;align-items:flex-start;gap:10px}
+.lead-form legend span{flex:none}
+@media (max-width:760px){
+  /* Sign-up on a phone: the form first, the offer underneath as reassurance. */
+  .application-layout{display:flex;flex-direction:column}
+  .application-card{order:-1}
+  .application-offer h1{font-size:clamp(24px,6.4vw,30px)}
+}
+.journey-strip .wrap{text-wrap:balance}
+.brand{min-height:44px;display:inline-flex;align-items:center}
