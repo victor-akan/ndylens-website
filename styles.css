@@ -805,3 +805,79 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
 }
 .journey-strip .wrap{text-wrap:balance}
 .brand{min-height:44px;display:inline-flex;align-items:center}
+
+/* ===================== One client, one year (scroll story) ===================== */
+.year{padding:clamp(64px,9vw,112px) 0 clamp(40px,6vw,72px)}
+.year-wrap{max-width:900px}
+.year-line{list-style:none;margin:40px 0 0;padding:0 0 0 34px;position:relative}
+/* The line down the left fills as you scroll (--p set by script.js, 0 to 1). */
+.year-line::before,.year-line::after{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;border-radius:2px}
+.year-line::before{background:var(--line-2)}
+.year-line::after{background:var(--teal);transform-origin:top;transform:scaleY(var(--p,0));transition:transform .15s linear}
+.year-step{position:relative;margin:0 0 40px}
+.year-step::before{content:"";position:absolute;left:-30px;top:4px;width:12px;height:12px;border-radius:50%;
+  background:#0b1312;border:2px solid var(--teal);box-shadow:0 0 0 4px rgba(42,191,170,.12)}
+.year-when{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+.year-when b{font-family:var(--disp);font-size:26px;color:var(--cream);font-weight:600}
+.year-when span{color:var(--fog);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.year-photo img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;display:block}
+.year-first{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:center}
+.year-first .year-photo img{border-radius:16px;border:1px solid var(--line-2)}
+.year-note{color:var(--cream);font-size:16.5px;line-height:1.55;margin:0}
+/* A WhatsApp message with a photo from the client's own gallery, as the client receives it. */
+.year-msg{width:min(300px,100%);background:#103b33;border:1px solid rgba(42,191,170,.25);border-radius:16px 16px 16px 4px;padding:8px 8px 12px;overflow:hidden}
+.year-head{display:flex;align-items:center;gap:8px;padding:2px 4px 8px;color:var(--cream);font-size:13px}
+.year-ava{border-radius:50%;background:#0b1312}
+.year-msg .year-photo img{border-radius:10px}
+.year-msg p{margin:10px 4px 0;color:var(--cream);font-size:15px;line-height:1.5}
+.year-chip{display:inline-flex;align-items:center;margin-top:10px;padding:6px 12px;border-radius:100px;font-size:13px;font-weight:600;
+  color:#06231e;background:var(--teal);opacity:0;transform:scale(.85);transition:opacity .35s ease .35s,transform .35s cubic-bezier(.3,1.6,.5,1) .35s}
+.year-chip.no{color:var(--fog);background:transparent;border:1px solid var(--line-2);font-weight:500}
+.year-step.in .year-chip{opacity:1;transform:none}
+.year-end{margin:8px 0 0 34px;display:flex;flex-direction:column;align-items:flex-start;gap:22px}
+.year-end p{font-family:var(--disp);font-size:clamp(28px,4.4vw,44px);line-height:1.15;color:var(--cream);margin:0}
+@media (min-width:860px){
+  /* Laptop: the month sits beside its message, using the width. */
+  .year-step{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:start}
+  .year-when{flex-direction:column;gap:4px;margin:0}
+}
+@media (max-width:600px){.year-first{grid-template-columns:1fr}.year-first .year-photo{max-width:260px}}
+@media (prefers-reduced-motion:reduce){.year-chip{opacity:1;transform:none;transition:none}.year-line::after{transition:none}}
+.year-result{margin:16px 0 0;width:min(300px,100%)}
+.year-result img{border-radius:16px;border:1px solid var(--line-2)}
+.year-result figcaption{margin-top:8px;color:var(--fog);font-size:13px;letter-spacing:.04em}
+/* What comes next: messages already lined up. Solid line = happened; dotted = promised. */
+.year-coming{margin:8px 0 22px 34px;display:flex;flex-direction:column;gap:4px}
+.year-coming span{color:var(--teal);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.year-coming b{font-family:var(--disp);font-size:22px;color:var(--cream);font-weight:600}
+.year-future{margin-top:0}
+.year-future::before{background:none;border-left:2px dashed rgba(42,191,170,.45);width:0}
+.year-future::after{display:none}
+.year-next::before{border-style:dashed;background:#0b1312;box-shadow:none}
+.year-queued{background:rgba(16,59,51,.45);border-style:dashed}
+.year-queued p{margin-top:2px}
+.year-status{display:flex;align-items:center;gap:7px;margin:12px 4px 0;color:var(--teal);font-size:12.5px;font-weight:600}
+.year-status svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.year-next .year-note{color:var(--fog)}
+/* Final review fixes (7 experts) */
+.year-future::before{border:0;border-radius:0;width:2px;
+  background:repeating-linear-gradient(to bottom,rgba(42,191,170,.6) 0 6px,transparent 6px 12px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent);mask-image:linear-gradient(to bottom,#000 78%,transparent)}
+.year-coming{position:relative;padding:18px 0}
+.year-coming::before{content:"";position:absolute;left:-25px;top:-44px;bottom:-6px;width:2px;
+  background:repeating-linear-gradient(to bottom,rgba(42,191,170,.6) 0 6px,transparent 6px 12px)}
+.year-end-side{display:none}
+.year-end-main{margin-top:8px}
+@media (min-width:1040px){
+  /* Laptop: the story's heading and ending stay in view on the left; the year runs large on the right. */
+  .year-wrap{max-width:1180px;display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:64px;align-items:start}
+  .year-side{position:sticky;top:120px}
+  .year-end-side{display:flex;margin:36px 0 0}
+  .year-end-side p{font-size:34px}
+  .year-end-main{display:none}
+  .year-line{margin-top:0}
+  .year-step{grid-template-columns:120px 1fr}
+  .year-msg,.year-result{width:min(360px,100%)}
+  .year-first{grid-template-columns:260px 1fr}
+}
+@media (min-width:1040px){.year-step{grid-template-columns:150px 1fr}}
