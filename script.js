@@ -70,31 +70,30 @@ const ROTATE_ACCENT = false;
 
 const SCENES = [
   {
-    key: "cake",
-    tag: "His birthday is coming up",
-    msg: "Hi Amaka! 🎂 Your son\u2019s birthday is coming up. Would you like to book a birthday shoot to celebrate?",
+    // Photos: Banko Photography (his own published work, used with his OK).
+    key: "birthday",
+    tag: "Her birthday is coming up",
+    msg: "Hi Amaka! 🎂 Your birthday is coming up. Would you like to book a birthday shoot to celebrate?",
     time: "Sent automatically · 9:02 AM",
     accent: 2,
   },
   {
-    // Zainab, not Amaka: this is a Northern/Hausa ceremony, and an Igbo name
-    // on it would read wrong to the audience this page is for. The three
-    // scenes are three clients on one photographer's list, which is closer to
-    // how the product is actually used.
+    // The first dance at a white wedding. Three scenes, three clients on one
+    // photographer's list.
     key: "wedding",
     tag: "One year on today",
-    msg: "Hi Zainab! ❤️ It\u2019s almost a year since we shot your wedding. Would you like to book an anniversary shoot to celebrate?",
+    msg: "Hi Ifeoma! ❤️ It\u2019s almost a year since we shot your wedding. Would you like to book an anniversary shoot to celebrate?",
     time: "Sent automatically · 8:15 AM",
     accent: 0,
   },
   {
-    // The picture is the maternity session already shot; the message is the
-    // next booking it leads to. Newborn sessions happen in the first two
-    // weeks — exactly the window a photographer misses without tracking.
-    key: "maternity",
-    tag: "Baby has arrived",
-    msg: "Hi Amaka! 🤍 Congratulations on your baby! Newborn shoots are best in the first two weeks — shall we book yours?",
-    time: "Sent automatically · 8:40 AM",
+    // The picture is the traditional wedding already shot; the message is the
+    // next booking it leads to: the white wedding, often weeks later. This is
+    // NDYLens's wedding prompt, the window a photographer misses.
+    key: "bride",
+    tag: "Traditional done, white next",
+    msg: "Hi Kemi! 🤍 Congratulations again on your traditional wedding! Shall we book your white wedding shoot too?",
+    time: "Sent automatically \u00b7 8:40 AM",
     accent: 1,
   },
 ];
