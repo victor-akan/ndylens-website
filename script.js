@@ -156,24 +156,24 @@ const SCENES = [
     accent: 2,
   },
   {
-    // Zainab, not Amaka: this is a Northern/Hausa ceremony, and an Igbo name
-    // on it would read wrong to the audience this page is for. The three
-    // scenes are three clients on one photographer's list, which is closer to
-    // how the product is actually used.
+    // Photos: Banko Photography (used with his OK). An Igbo traditional
+    // wedding, so an Igbo name: Ifeoma, not Zainab (that name fitted the
+    // Northern ceremony the old stock photo showed). The three scenes are
+    // three clients on one photographer's list.
     key: "wedding",
     tag: "One year on today",
-    msg: "Hi Zainab! ❤️ It\u2019s almost a year since we shot your wedding. Would you like to book an anniversary shoot to celebrate?",
+    msg: "Hi Ifeoma! ❤️ It\u2019s almost a year since we shot your wedding. Would you like to book an anniversary shoot to celebrate?",
     time: "Sent automatically · 8:15 AM",
     accent: 0,
   },
   {
-    // The picture is the maternity session already shot; the message is the
-    // next booking it leads to. Newborn sessions happen in the first two
-    // weeks — exactly the window a photographer misses without tracking.
-    key: "maternity",
-    tag: "Baby has arrived",
-    msg: "Hi Amaka! 🤍 Congratulations on your baby! Newborn shoots are best in the first two weeks — shall we book yours?",
-    time: "Sent automatically · 8:40 AM",
+    // The picture is the proposal already shot; the message is the next
+    // booking it leads to. A pre-wedding shoot is booked in the months before
+    // the wedding, which is exactly the window a photographer misses.
+    key: "proposal",
+    tag: "Just engaged",
+    msg: "Hi Tolu! 💍 Congratulations on your engagement! Would you like to book a pre-wedding shoot before the big day?",
+    time: "Sent automatically \u00b7 8:40 AM",
     accent: 1,
   },
 ];
