@@ -846,3 +846,11 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
 .year-result{margin:16px 0 0;width:min(300px,100%)}
 .year-result img{border-radius:16px;border:1px solid var(--line-2)}
 .year-result figcaption{margin-top:8px;color:var(--fog);font-size:13px;letter-spacing:.04em}
+/* What comes next: faded steps with blank frames, no "Booked" */
+.year-next{opacity:.78}
+.year-next::before{border-style:dashed;background:transparent;box-shadow:none}
+.year-blank{aspect-ratio:4/5;border:1.5px dashed rgba(42,191,170,.35);border-radius:10px;display:grid;place-items:center;
+  background:repeating-linear-gradient(135deg,rgba(42,191,170,.04) 0 10px,transparent 10px 20px)}
+.year-blank span{color:var(--fog);font-size:13px;letter-spacing:.04em}
+.year-last .year-note{color:var(--fog)}
+.year-blank{aspect-ratio:auto;height:96px}
