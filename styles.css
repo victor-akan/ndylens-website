@@ -14,14 +14,14 @@
    =================================================================== */
 @font-face{
   font-family:'Fraunces';
-  src:url('assets/fonts/fraunces-var.woff2') format('woff2');
+  src:url('assets/fonts/fraunces-var.woff2?v=b9625584') format('woff2');
   font-weight:400 900;
   font-style:normal;
   font-display:swap;
 }
 @font-face{
   font-family:'Inter';
-  src:url('assets/fonts/inter-var.woff2') format('woff2');
+  src:url('assets/fonts/inter-var.woff2?v=9e369d50') format('woff2');
   font-weight:400 700;
   font-style:normal;
   font-display:swap;
@@ -748,3 +748,60 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
 .hero-title.is-typing.is-resting .type-caret{animation:none;opacity:0}
 @keyframes typeBlink{0%,100%{opacity:.9}50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){ .hero-title.is-typing .type-caret{display:none} }
+
+
+/* ===================== 2026-12-21: review fixes ===================== */
+.hero-fine{margin:14px 0 0;color:var(--fog);font-size:13.5px;line-height:1.55;max-width:440px;display:flex;flex-direction:column;gap:4px}.hero-fine b{color:var(--cream);font-weight:600}
+/* A magazine-style credit up the right edge: clear of the tag (top-left), the dots
+   (bottom-right) and the WhatsApp card (bottom-left) at every width. */
+.photo-credit{position:absolute;top:18px;right:10px;z-index:3;writing-mode:vertical-rl;
+  font-size:10px;letter-spacing:.08em;color:rgba(238,244,241,.72);text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.payback{color:var(--teal);font-size:14px;font-weight:600;margin:0 0 6px}
+/* The dots stay 7px to look at, but each one is a 44px-tall target to tap. */
+.scene-dots button{position:relative}
+.scene-dots button::after{content:"";position:absolute;left:-4px;right:-4px;top:-18px;bottom:-18px}
+.foot-links a,.foot-contact a{min-height:44px}
+.foot-links,.foot-contact{gap:0}
+/* One alignment for every section head. */
+.faq-head{text-align:left}.faq-head .eyebrow{justify-content:flex-start}
+/* The money calculator */
+.calc{padding:clamp(56px,8vw,96px) 0}
+.calc-wrap{max-width:760px}
+.calc-card{margin-top:28px;border:1px solid var(--line-2);border-radius:22px;padding:clamp(22px,4vw,36px);
+  background:linear-gradient(180deg,rgba(42,191,170,.07),rgba(42,191,170,.02))}
+.calc-row{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px 14px;margin-bottom:22px}
+.calc-q{color:var(--cream);font-size:15px}
+.calc-val{font-family:var(--disp);font-size:24px;color:var(--cream);font-variant-numeric:lining-nums tabular-nums}
+.calc-row input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--teal);height:44px;margin:0}
+.calc-result{font-size:clamp(18px,2.4vw,22px);line-height:1.45;color:var(--cream);margin:6px 0 8px}
+.calc-result b{display:block;font-family:var(--disp);font-size:clamp(40px,7vw,60px);line-height:1.05;color:var(--teal);
+  margin:8px 0 4px;font-variant-numeric:lining-nums}
+.calc-fine{color:var(--fog);font-size:13px;margin:0 0 22px}
+
+/* Sign-up: the optional questions fold away under one line. */
+.more-q{border:1px solid var(--line-2);border-radius:14px;padding:0 16px;margin:6px 0 4px}
+.more-q summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:6px;color:var(--cream);font-size:15px;list-style:none}
+.more-q summary::-webkit-details-marker{display:none}
+.more-q summary::after{content:"+";margin-left:auto;color:var(--teal);font-size:20px}
+.more-q[open] summary::after{content:"\2212"}
+.mq-t{display:flex;flex-direction:column;gap:2px;padding:10px 0}.mq-t small{color:var(--fog);font-size:12.5px}
+.more-q[open]{padding-bottom:14px}
+
+/* Round 2 of the review */
+.photo-credit{color:rgba(255,255,255,.86);text-shadow:0 0 6px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9)}
+.burger{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+.nav-cta .btn-sm{min-height:44px;display:inline-flex;align-items:center}
+.ghost-link{min-height:44px;display:inline-flex;align-items:center}
+.early-card .ticks li:last-child:nth-child(odd){grid-column:1 / -1}
+.next-step b{font-family:var(--disp);font-weight:600;font-size:20px}
+.form-status:empty{display:none}
+.lead-form legend{display:flex;align-items:flex-start;gap:10px}
+.lead-form legend span{flex:none}
+@media (max-width:760px){
+  /* Sign-up on a phone: the form first, the offer underneath as reassurance. */
+  .application-layout{display:flex;flex-direction:column}
+  .application-card{order:-1}
+  .application-offer h1{font-size:clamp(24px,6.4vw,30px)}
+}
+.journey-strip .wrap{text-wrap:balance}
+.brand{min-height:44px;display:inline-flex;align-items:center}
