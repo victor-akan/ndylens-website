@@ -157,9 +157,8 @@ const SCENES = [
     accent: 2,
   },
   {
-    // An Igbo traditional wedding, so an Igbo name: Ifeoma, not Zainab (that name fitted the
-    // Northern ceremony the old stock photo showed). The three scenes are
-    // three clients on one photographer's list.
+    // The first dance at a white wedding. Three scenes, three clients on one
+    // photographer's list.
     key: "wedding",
     tag: "One year on today",
     msg: "Hi Ifeoma! ❤️ It\u2019s almost a year since we shot your wedding. Would you like to book an anniversary shoot to celebrate?",
@@ -167,12 +166,12 @@ const SCENES = [
     accent: 0,
   },
   {
-    // The picture is the proposal set already shot; the message is the next
-    // booking it leads to. A pre-wedding shoot is booked in the months before
-    // the wedding, which is exactly the window a photographer misses.
-    key: "proposal",
-    tag: "Just engaged",
-    msg: "Hi Tolu! 💍 Congratulations on your engagement! Would you like to book a pre-wedding shoot before the big day?",
+    // The picture is the traditional wedding already shot; the message is the
+    // next booking it leads to: the white wedding, often weeks later. This is
+    // NDYLens's wedding prompt, the window a photographer misses.
+    key: "bride",
+    tag: "Traditional done, white next",
+    msg: "Hi Kemi! 🤍 Congratulations again on your traditional wedding! Shall we book your white wedding shoot too?",
     time: "Sent automatically \u00b7 8:40 AM",
     accent: 1,
   },
