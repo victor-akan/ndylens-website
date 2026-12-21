@@ -881,3 +881,10 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
   .year-first{grid-template-columns:260px 1fr}
 }
 @media (min-width:1040px){.year-step{grid-template-columns:150px 1fr}}
+/* Phone hero spacing (Victor 2026-12-21): the button sits evenly between the text and the photo,
+   and the header button keeps clear of the logo. */
+@media (max-width:760px){
+  .hero-copy .hero-actions,.hero-actions{padding-top:8px}
+  .hero-visual{margin-top:-6px}
+  .nav-cta{margin-left:auto}
+}
