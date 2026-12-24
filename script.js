@@ -1204,7 +1204,7 @@ if (leadForm && leadSubmit) {
 })();
 
 
-/* ── "How much is walking to other photographers?" ─────────────────────────────
+/* ── "How much are you losing to other photographers?" ─────────────────────────────
    Two sliders, one naira figure. The assumption is printed on the page (1 in 5 of
    last year's clients books one more shoot), so the number is honest about itself. */
 (function moneyCalc() {
