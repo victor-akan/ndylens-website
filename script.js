@@ -1031,6 +1031,7 @@ if (leadForm && leadSubmit) {
       formSubmitted = true;
       // The home page's sign-up sheet never opens by itself for someone who has signed up.
       try { localStorage.setItem("ndy_signed_up", "1"); } catch (e) { /* private mode */ }
+      try { localStorage.removeItem("ndy_form_draft"); } catch (e) { /* private mode */ }
       Track.send("form_submit_ok", payload.photographyType || "(not stated)");
 
       // Tell Meta an application actually happened. This is the ONLY place it fires -
@@ -1252,6 +1253,48 @@ if (leadForm && leadSubmit) {
   update();
 })();
 
+
+/* ── The form remembers what was typed (on this phone only) ─────────────────────────
+   Victor 2026-12-25: someone who stops halfway, or whose phone reloads the page while
+   they are in WhatsApp getting the code, comes back to their answers, not an empty form.
+   Kept on the device for 7 days, cleared the moment the form is sent. The page inside the
+   sign-up sheet is this same page, so the sheet gets this too. */
+(function formDraft() {
+  const form = document.getElementById("lead-form");
+  if (!form) return;
+  const KEY = "ndy_form_draft", KEEP = 7 * 24 * 3600 * 1000, SKIP = new Set(["website"]);   // website = the bot trap
+  const fields = () => Array.from(form.elements).filter((el) => el.name && !SKIP.has(el.name) && el.type !== "submit" && el.type !== "button" && el.type !== "hidden");
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (d && Date.now() - d.at < KEEP) {
+      fields().forEach((el) => {
+        const v = d.v[el.name];
+        if (v === undefined) return;
+        if (el.type === "checkbox" || el.type === "radio") {
+          const on = Array.isArray(v) ? v.includes(el.value) : v === el.value;
+          if (on && !el.checked) { el.checked = true; el.dispatchEvent(new Event("change", { bubbles: true })); }
+        } else if (!el.value && typeof v === "string") {
+          el.value = v; el.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
+    } else if (d) localStorage.removeItem(KEY);
+  } catch (e) { /* private mode or a bad save: start empty */ }
+  let t = null;
+  const save = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      const v = {};
+      fields().forEach((el) => {
+        if (el.type === "checkbox") { if (el.checked) (v[el.name] = v[el.name] || []).push(el.value); }
+        else if (el.type === "radio") { if (el.checked) v[el.name] = el.value; }
+        else if (el.value) v[el.name] = el.value;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), v })); } catch (e) { /* full or private */ }
+    }, 300);
+  };
+  form.addEventListener("input", save);
+  form.addEventListener("change", save);
+})();
 
 /* ── Sign-up sheet (home page) ─────────────────────────────────────────────────────
    Expert panel 2026-12-25: no pop-up on landing, scroll or a timer (Google and Meta
