@@ -441,6 +441,63 @@ p{text-wrap:pretty}
 .form-fine{margin:4px 0 0;font-size:13px;color:var(--fog);text-align:center}
 .form-fine a{color:var(--teal);font-weight:600}
 
+/* `hidden` must win over the display rules above. Without this, .btn{display:inline-flex} kept the
+   submit button on screen after showSetupButton hid it, so "Set up my studio" showed twice. */
+.btn[hidden],.lead-form [hidden],.form-heading [hidden]{display:none!important}
+
+/* ── Confirm email + WhatsApp number on the page (script.js, Verify) ── */
+.vfield{display:flex;flex-direction:column;gap:7px;min-width:0}
+.vpair{align-items:start}
+/* Live site (no verification): email and number side by side as before. With verification on, each
+   gets the full width: half a column cannot hold six 44px code boxes at common laptop widths. */
+.lead-form.is-verifying .vpair{grid-template-columns:1fr;gap:15px}
+.lead-form.is-verifying .vfield{gap:9px}
+.vrow{display:flex;gap:8px;align-items:stretch}
+.vrow input{flex:1 1 auto;min-width:0}
+.vbtn{flex:0 0 auto;min-height:46px;padding:0 16px;border-radius:11px;border:1px solid var(--teal-deep);
+  background:rgba(42,191,170,.1);color:var(--teal);font:600 14px/1.2 var(--body);cursor:pointer;white-space:nowrap;
+  transition:background .2s,border-color .2s}
+.vbtn:hover{background:rgba(42,191,170,.18);border-color:var(--teal)}
+.vbtn:disabled{opacity:.6;cursor:default}
+.vpanel{display:flex;flex-direction:column;gap:8px;padding:14px 14px 4px;background:var(--ink-0);border:1px solid var(--line-2);
+  border-radius:12px;font-size:14px;line-height:1.5;color:var(--fog-hi)}
+.vpanel p{margin:0}
+.vmsg b{color:var(--cream);font-weight:600;overflow-wrap:anywhere}
+.vhint{margin:-2px 0 12px;color:var(--fog);font-size:13px;line-height:1.5}
+.vhint b{color:var(--cream);font-weight:600}
+.vwait,.vsub{display:flex;align-items:center;gap:9px;color:var(--fog);font-size:13px}
+.vspin{width:14px;height:14px;flex:0 0 auto;border-radius:50%;border:2px solid var(--teal-deep);border-top-color:var(--teal);animation:vspin .9s linear infinite}
+@keyframes vspin{to{transform:rotate(360deg)}}
+.vactions{display:flex;flex-wrap:wrap;column-gap:22px}
+.vlink{background:none;border:0;padding:0;min-height:44px;color:var(--teal);font:600 13.5px/1.2 var(--body);cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(42,191,170,.4)}
+.vlink:disabled{color:var(--fog-2);text-decoration:none;cursor:default;font-variant-numeric:tabular-nums}
+.vokrow{display:flex;align-items:center;flex-wrap:wrap;column-gap:18px}
+.vok{display:inline-flex;align-items:center;gap:7px;margin:0;padding:7px 13px;border-radius:100px;font-size:13.5px;font-weight:600;
+  color:var(--good);background:rgba(61,220,151,.1);border:1px solid rgba(61,220,151,.26)}
+.vfield.is-confirmed .vrow input{border-color:rgba(61,220,151,.45)}
+.verr{margin:0;font-size:13.5px;line-height:1.5;color:#ff8f7a}
+.otp{display:grid;grid-template-columns:repeat(6,minmax(0,52px));gap:6px;margin:4px 0 2px}
+.lead-form .otp input{height:54px;padding:0;text-align:center;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;
+  border-radius:10px;caret-color:var(--teal)}
+.otp.is-wrong input{border-color:#ff8f7a;animation:vshake .32s}
+.otp.is-busy input{opacity:.6}
+@keyframes vshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.verify-need{margin:0;text-align:center;font-size:13.5px;color:var(--fog)}
+#lead-submit:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+/* After a successful send the filled form folds into a short summary, so the only button left is the
+   next step. */
+.lead-summary{padding:14px 16px;border:1px solid var(--line-2);border-radius:12px;background:var(--ink-0);font-size:14px;color:var(--fog-hi)}
+.lead-summary small{display:block;color:var(--teal);text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:11px;margin-bottom:4px}
+.lead-summary p{margin:0;overflow-wrap:anywhere}.lead-summary b{color:var(--cream)}
+.lead-form.is-done>fieldset,.lead-form.is-done>.next-step,.lead-form.is-done>#lead-submit,.lead-form.is-done>.verify-need,
+.lead-form.is-done>.form-fine{display:none!important}
+@media (prefers-reduced-motion:reduce){.vspin,.otp.is-wrong input{animation:none}}
+/* Phones: the send button goes under the field, full width, so the field keeps the whole row. */
+@media (max-width:560px){.vrow{flex-direction:column}.vbtn{width:100%}}
+.lead-summary .nw{white-space:nowrap}
+.application-card{scroll-margin-top:90px} /* clear of the fixed nav when the folded card is scrolled to */
+
 /* ===================== FAQ ===================== */
 .faq{padding:100px 0;background:var(--ink-1);border-top:1px solid var(--line)}
 .faq-wrap{max-width:820px;margin:0 auto}

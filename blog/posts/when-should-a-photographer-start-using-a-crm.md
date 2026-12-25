@@ -209,4 +209,4 @@ When photographers need a CRM, they usually feel it first as operational frictio
 
 Adopt a CRM before that friction damages the client experience. Start small, organise active work first and build the habit of reviewing the system. The goal is not more administration. It is a calmer studio in which important work is visible and clients are less likely to be forgotten.
 
-If you want a photography-focused system designed around Nigerian studio workflows, explore the [NDYLens features](/#features) and apply for [early access](/early-access.html).
+If you want a photography-focused system designed around Nigerian studio workflows, explore the [NDYLens features](/#features) and get [early access](/early-access.html).

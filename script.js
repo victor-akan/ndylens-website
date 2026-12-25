@@ -1,3 +1,8 @@
+// The staging copy of the site (staging/build.sh sets window.NDY_STAGING) must never write to the
+// sales Sheet or tell Meta about a lead: test sign-ups would pollute both. It still talks to the
+// staging app, which is the point of it.
+const NDY_STAGING = typeof window !== "undefined" && window.NDY_STAGING === true;
+
 const SHEETS_WEB_APP_URL =
   "https://script.google.com/macros/s/AKfycbyGBXy3bwitRJQbPUbgDOUrdnjSdMdQy8WhsyFw-gBZBJvNmezr4jYylcze_EK_toGZ/exec";
 
@@ -49,6 +54,80 @@ if ("IntersectionObserver" in window) {
 } else {
   revealItems.forEach((item) => item.classList.add("in"));
 }
+
+/* ===================================================================
+   AD ANGLES: one first line per ad
+   -------------------------------------------------------------------
+   An ad can link to ?angle=portfolio | ratecard | retention | bookings.
+   The angle swaps ONLY the hero headline and the line under it; the page's
+   own HTML is the default, so no angle, an unknown angle, or no JavaScript
+   all show today's hero exactly. "retention" IS today's hero (it is already
+   about past clients coming back), so it changes nothing on screen but is
+   still remembered and counted.
+
+   The angle is kept in sessionStorage so it survives index -> early-access
+   in the same tab. On early-access.html the h1 is the offer itself (6 weeks
+   free), so only the paragraph under it changes there.
+
+   Runs before the typewriter: once the headline is replaced, the typewriter
+   finds nothing to animate and stays off.
+   =================================================================== */
+const ANGLES = {
+  portfolio: {
+    head: ["Show clients your best work,", "as a story"],
+    sub: "Turn a past shoot into a magazine-style story on your own booking page. Clients see your work, then book you.",
+  },
+  ratecard: {
+    head: ["Your prices,", "clear on one page"],
+    sub: "Snap your rate card and we turn it into a booking page clients can pick a package from and pay a deposit.",
+  },
+  retention: null, // today's hero, unchanged
+  bookings: {
+    head: ["Get booked", "without the back and forth"],
+    sub: "One link for bookings, deposits and invoices, so clients can book you any time, even while you shoot.",
+  },
+};
+
+const NDY_ANGLE = (function () {
+  let angle = null;
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("angle");
+    if (fromUrl !== null) {
+      const key = fromUrl.trim().toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(ANGLES, key)) return null; // unknown: today's hero
+      angle = key;
+      sessionStorage.setItem("ndy_angle", angle);
+    } else {
+      const stored = sessionStorage.getItem("ndy_angle");
+      if (stored && Object.prototype.hasOwnProperty.call(ANGLES, stored)) angle = stored;
+    }
+  } catch {
+    /* blocked storage: the URL alone still works on this page */
+  }
+  return angle;
+})();
+
+(function applyAngle() {
+  const copy = NDY_ANGLE && ANGLES[NDY_ANGLE];
+  document.documentElement.setAttribute("data-angle", NDY_ANGLE || "default");
+  if (!copy) return;
+
+  // Home page hero.
+  const title = document.querySelector(".hero .hero-title");
+  if (title) {
+    title.textContent = copy.head[0] + " ";
+    const teal = document.createElement("span");
+    teal.className = "ink-teal";
+    teal.textContent = copy.head[1];
+    title.append(teal);
+  }
+  const heroSub = document.querySelector(".hero .hero-sub");
+  if (heroSub) heroSub.textContent = copy.sub;
+
+  // Early-access page: the offer headline stays, the line under it follows the ad.
+  const offerSub = document.querySelector("[data-angle-sub]");
+  if (offerSub) offerSub.textContent = copy.sub;
+})();
 
 /* ===================================================================
    ROTATING HERO SCENES
@@ -470,6 +549,7 @@ const Track = (function () {
   function flush(useBeacon) {
     if (!QUEUE.length) return;
     const batch = QUEUE.splice(0, QUEUE.length);
+    if (NDY_STAGING) return; // no visit events from the staging copy
     const body = JSON.stringify({ type: "events", batch });
 
     try {
@@ -532,7 +612,8 @@ const Track = (function () {
 })();
 
 Track.start();
-Track.send("page_view", document.title);
+// The ad angle rides in the existing detail column (the Events sheet has no angle column).
+Track.send("page_view", document.title + (NDY_ANGLE ? " · angle:" + NDY_ANGLE : ""));
 
 /* ── CTA clicks ─────────────────────────────────────────────────────
    Anything that points at the application, plus anything explicitly
@@ -777,6 +858,171 @@ fetchSpots();
    EARLY-ACCESS FORM
    =================================================================== */
 
+/* ── Straight into setup: the form's answers become the studio ─────────────
+   The Sheet stays the sales team's record. After it succeeds, the same answers
+   also go to the NDYLens app, which hands back a one-time code. The "Set up my
+   studio now" button carries that code, so after Google sign-in the setup
+   screen opens already filled in and nothing is typed twice.
+
+   Off on the live site until the app side is live there: only a visit with
+   ?ndyenv=staging turns it on (and it sticks for that tab). If the app cannot
+   be reached the visitor sees exactly the old confirmation, nothing worse. */
+const NDY_APP = (function () {
+  const ENVS = {
+    staging: {
+      api: "https://ndylens-api-staging-157638103135.europe-west1.run.app",
+      app: "https://ndylens-frontend-staging-157638103135.europe-west1.run.app",
+    },
+    production: null, // switch on once the sign-up handoff is live in the app
+  };
+  let env = null;
+  try {
+    env = new URLSearchParams(window.location.search).get("ndyenv") || sessionStorage.getItem("ndyenv");
+    if (env) sessionStorage.setItem("ndyenv", env);
+  } catch {
+    /* private mode: query string only */
+  }
+  return ENVS[env || "production"] || null;
+})();
+
+/* "@ade.lens", "ade.lens", "instagram.com/ade.lens/" and a full URL all mean the same account.
+   Kept as the bare handle so the team can search it and the app can link it. */
+function cleanInstagram(raw) {
+  let v = String(raw || "").trim();
+  const m = v.match(/instagram\.com\/([^/?#\s]+)/i);
+  if (m) v = m[1];
+  return v.replace(/^@+/, "").replace(/\/+$/, "").trim().slice(0, 60);
+}
+
+async function startStudioSetup(payload, honeypot) {
+  if (!NDY_APP) return null;
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? window.setTimeout(() => ctrl.abort(), 8000) : null;
+  try {
+    const res = await fetch(NDY_APP.api + "/api/v1/signup/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        email: payload.email,
+        phoneNumber: payload.phoneNumber,
+        businessName: payload.businessName,
+        instagram: payload.instagram,
+        city: payload.businessLocation,
+        photographyType: payload.photographyType,
+        website: honeypot,
+        ...Verify.ids(), // emailVerificationId / phoneVerificationId; absent when verification is off
+      }),
+      ...(ctrl ? { signal: ctrl.signal } : {}),
+    });
+    if (!res.ok) {
+      // A refusal with a reason (a confirmation used up, too old, or for another value) must never
+      // look like success: the submit handler shows it and re-opens the field it is about.
+      if (res.status >= 400 && res.status < 500 && Verify.on) {
+        let body = null;
+        try { body = await res.json(); } catch {}
+        const d = body && body.detail;
+        const detail = typeof d === "string" ? d.trim()
+          : Array.isArray(d) && d[0] && d[0].msg ? String(d[0].msg)
+          : d && typeof d === "object" && d.message ? String(d.message) : "";
+        if (detail) {
+          return { refused: true, status: res.status, detail,
+                   field: (d && typeof d === "object" && !Array.isArray(d) && d.field) || (body && body.field) || "" };
+        }
+      }
+      return null;
+    }
+    const data = await res.json();
+    if (!data || !data.code) return null;
+    // The visitor id rides along so the app's steps (link opened, Google, studio created) join this
+    // visit's own events: one person, read end to end.
+    const v = Track.visitorId ? "&v=" + encodeURIComponent(Track.visitorId) : "";
+    return {
+      url: NDY_APP.app + "/?signup=" + encodeURIComponent(data.code) + v,
+      signIn: NDY_APP.app + "/",
+      returning: !!data.returning,
+      hasStudio: !!data.has_studio,
+    };
+  } catch {
+    return null;
+  } finally {
+    if (timer) window.clearTimeout(timer);
+  }
+}
+
+// Never throws: it runs after the Sheet write succeeded, inside the block whose catch would
+// otherwise send the application to the Sheet a second time.
+// `pending` is the startStudioSetup promise, started alongside the Sheet write so the button does
+// not wait for the Sheet's cold start AND the app one after the other.
+async function offerSetup(payload, pending) {
+  try {
+    showSetupButton(await pending, payload.firstName);
+  } catch {
+    /* the old confirmation stays on screen */
+  }
+}
+
+// What the visitor sees after submitting, when the app handoff is on (UX panel, 2026-12-07).
+// Honest about a repeat: studios are public businesses, so "you have signed up before" hides nothing
+// and saves a real person from wondering. No "free", no "3 minutes": plans are paid, and the time
+// has never been measured.
+function setupCopy(setup, firstName) {
+  const name = firstName ? ", " + firstName : "";
+  if (setup.hasStudio) {
+    return {
+      lines: ["Welcome back" + name + ". You already have a studio on NDYLens.",
+              "Sign in with the Google account you used to open it."],
+      button: "Sign in", href: setup.signIn, small: "",
+    };
+  }
+  if (setup.returning) {
+    return {
+      lines: ["Welcome back" + name + ". You have signed up before.",
+              "Tap below to carry on setting up your studio. We have also emailed you the link again."],
+      button: "Set up my studio", href: setup.url, small: "Takes a few minutes. You can pause anytime.",
+    };
+  }
+  return {
+    lines: ["Thanks" + name + ". Your studio is ready to set up.",
+            "Tap below and sign in with Google. We have filled in what you told us."],
+    button: "Set up my studio", href: setup.url,
+    small: "Takes a few minutes. You can pause anytime. We have also emailed you this link.",
+  };
+}
+
+function showSetupButton(setup, firstName) {
+  if (!leadStatus || !setup || !setup.url) return;
+  const c = setupCopy(setup, firstName);
+  leadStatus.textContent = "";
+  leadStatus.className = "form-status ok";
+  c.lines.forEach((line, i) => {
+    const p = document.createElement("p");
+    p.style.margin = i === c.lines.length - 1 ? "0 0 12px" : "0 0 6px";
+    if (i === 0) p.style.fontWeight = "600";
+    p.textContent = line;
+    leadStatus.append(p);
+  });
+  const a = document.createElement("a");
+  a.className = "btn btn-primary full";
+  a.href = c.href;
+  a.id = "setup-studio";
+  if (window.top !== window) a.target = "_top";   // inside the home page's sign-up sheet: open setup full screen
+  a.innerHTML = c.button + ' <span class="arr">→</span>';
+  const kind = setup.hasStudio ? "has-studio" : setup.returning ? "returning" : "new";
+  a.addEventListener("click", () => Track.send("setup_handoff_click", kind, true));
+  leadStatus.append(a);
+  if (c.small) {
+    const s = document.createElement("p");
+    s.style.margin = "10px 0 0";
+    s.style.fontSize = "13px";
+    s.style.opacity = "0.75";
+    s.textContent = c.small;
+    leadStatus.append(s);
+  }
+  if (leadSubmit) leadSubmit.hidden = true; // one button, not two: the application is already in
+}
+
 const leadForm = document.getElementById("lead-form");
 const leadSubmit = document.getElementById("lead-submit");
 const leadStatus = document.getElementById("lead-status");
@@ -785,6 +1031,652 @@ function setLeadStatus(message, kind = "") {
   if (!leadStatus) return;
   leadStatus.textContent = message;
   leadStatus.className = `form-status${kind ? ` ${kind}` : ""}`;
+}
+
+/* ── Prove the email and the WhatsApp number before sending ─────────────────────
+   Victor, 2026-12-17: the person confirms both on this page, without leaving it.
+     Email     "Send link" emails a link. It opens a page with a "Confirm my email" button.
+               This page asks the app every 3 seconds whether that happened, and straight
+               away when they come back to the tab.
+     WhatsApp  "Send code" sends a 6-digit code. Six boxes, checked as the 6th digit lands.
+   The submit button stays disabled until both are confirmed. Editing a confirmed field
+   un-confirms it. A confirmation is only good until the app says (usable_until; 23h if it
+   does not say), after which it has to be done again.
+
+   Only on when the app API is on (NDY_APP, staging today). The live site has no API, so it
+   shows none of this and submits exactly as before.
+
+   Answers it handles:
+     404/405 with no detail or FastAPI's own "Not Found"/"Method Not Allowed" on a verify call
+             = an app that predates verification: switch it off for the visit, form as before.
+     429/503 = wait (per number/email, per network, busy, or not switched on yet): show the detail,
+               and run the send/resend countdown from Retry-After, else from the detail ("Wait 42
+               seconds", "in an hour", "in a few minutes"). Submit stays locked: a 503 is NOT the
+               old-API fallback.
+     other   = (400 non-Nigerian number, 502 email not sent, …) show the app's detail text as it is.
+   State is kept on the device (localStorage), keyed by the value, because a phone often throws the
+   tab away while the person is in their email or WhatsApp app. Victor 2026-12-25: a confirmed code
+   is kept with the other typed answers (formDraft), so a closed tab does not lose it either; the
+   app's usableUntil still decides how long a confirmation counts. */
+const Verify = (function () {
+  const fields = {
+    email: leadForm ? leadForm.querySelector('[data-verify="email"]') : null,
+    phone: leadForm ? leadForm.querySelector('[data-verify="phone"]') : null,
+  };
+  const need = document.getElementById("verify-need");
+  let enabled = !!(NDY_APP && fields.email && fields.phone && leadSubmit);
+  let submitting = false;
+  const POLL_MS = 3000;
+  const POLL_FOR_MS = 20 * 60 * 1000;
+  const DEFAULT_USABLE_MS = 23 * 60 * 60 * 1000;
+  const STORE = "ndy_verify";
+  const NETWORK_MSG = "We couldn’t reach NDYLens. Check your connection and try again.";
+  const STALE_MSG = "Your confirmation expired. Confirm again.";
+  const LABEL = {
+    email: { start: "Send link", resend: "Resend link" },
+    phone: { start: "Send code", resend: "Resend code" },
+  };
+  const fresh = () => ({ status: "idle", id: null, value: "", raw: "", resendAt: 0, waitUntil: 0, expiresAt: 0,
+    expiresIn: 0, usableUntil: 0, busy: false, poll: null, polling: false, pollUntil: 0 });
+  const S = { email: fresh(), phone: fresh() };
+  let ticker = null;
+
+  const q = (kind, sel) => fields[kind].querySelector(sel);
+  const qa = (kind, sel) => Array.from(fields[kind].querySelectorAll(sel));
+  const inputOf = (kind) => q(kind, "[data-v-input]");
+  const boxes = () => qa("phone", "[data-v-code] input");
+  const norm = (kind, v) =>
+    kind === "email" ? String(v || "").trim().toLowerCase() : String(v || "").replace(/[^\d+]/g, "");
+  const mmss = (sec) => Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+  const honeypot = () => {
+    const hp = leadForm ? leadForm.querySelector('input[name="website"]') : null;
+    return hp ? String(hp.value || "") : "";
+  };
+  const usableFrom = (data) => {
+    const t = Date.parse((data && data.usable_until) || "");
+    return Number.isFinite(t) ? t : Date.now() + DEFAULT_USABLE_MS;
+  };
+
+  async function api(method, path, body) {
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = ctrl ? window.setTimeout(() => ctrl.abort(), 15000) : null;
+    try {
+      const res = await fetch(NDY_APP.api + path, {
+        method,
+        ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+        ...(ctrl ? { signal: ctrl.signal } : {}),
+      });
+      let data = null;
+      try { data = await res.json(); } catch { /* not JSON */ }
+      let retryAfter = 0;
+      try { retryAfter = parseInt(res.headers.get("Retry-After") || "", 10) || 0; } catch {}
+      return { ok: res.ok, status: res.status, data, retryAfter };
+    } finally {
+      if (timer) window.clearTimeout(timer);
+    }
+  }
+
+  function detailOf(data, fallback) {
+    const d = data && data.detail;
+    if (typeof d === "string" && d.trim()) return d.trim();
+    if (Array.isArray(d) && d[0] && d[0].msg) return String(d[0].msg);
+    return fallback;
+  }
+
+  // Seconds to wait after a 429: the Retry-After header if the browser may read it, else the
+  // number in the detail ("Wait 42 seconds before asking again").
+  function waitSeconds(r) {
+    if (r.retryAfter > 0) return r.retryAfter;
+    const t = detailOf(r.data, "");
+    let m = t.match(/(\d+)\s*(seconds?|secs?|s)\b/i);
+    if (m) return parseInt(m[1], 10);
+    m = t.match(/(\d+)\s*minutes?/i);
+    if (m) return parseInt(m[1], 10) * 60;
+    if (/\b(an|one)\s+hour\b/i.test(t)) return 3600;
+    m = t.match(/(\d+)\s*hours?/i);
+    if (m) return parseInt(m[1], 10) * 3600;
+    if (/few minutes/i.test(t)) return 300;
+    return 60;
+  }
+
+  // The route itself is missing (an app that predates verification), not a real answer from it.
+  function routeMissing(r) {
+    if (r.status !== 404 && r.status !== 405) return false;
+    const d = r.data && r.data.detail;
+    return !d || d === "Not Found" || d === "Method Not Allowed";
+  }
+
+  // ── Kept per tab, by value: { email: { last, byValue: { value: snapshot } }, phone: … } ──
+  function load() {
+    try {
+      const v = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (v && v.email && v.phone) return v;
+    } catch {}
+    return { email: { last: "", byValue: {} }, phone: { last: "", byValue: {} } };
+  }
+  function save() {
+    if (!enabled) return;
+    const store = load();
+    ["email", "phone"].forEach((kind) => {
+      const s = S[kind];
+      if (s.status !== "sent" && s.status !== "checking" && s.status !== "confirmed") return;
+      store[kind].byValue[s.value] = {
+        id: s.id, value: s.value, raw: s.raw, status: s.status === "checking" ? "sent" : s.status,
+        resendAt: s.resendAt, expiresAt: s.expiresAt, expiresIn: s.expiresIn, usableUntil: s.usableUntil,
+      };
+      store[kind].last = s.value;
+    });
+    try { localStorage.setItem(STORE, JSON.stringify(store)); } catch { /* private mode */ }
+  }
+  function forget(kind, value) {
+    const store = load();
+    delete store[kind].byValue[value];
+    if (store[kind].last === value) store[kind].last = "";
+    try { localStorage.setItem(STORE, JSON.stringify(store)); } catch {}
+  }
+  // Bring back what this tab already did for this exact value. False if there is nothing usable.
+  function adopt(kind, snap) {
+    if (!snap || !snap.id) return false;
+    if (snap.status === "confirmed" && snap.usableUntil && Date.now() >= snap.usableUntil) {
+      forget(kind, snap.value);
+      return false;
+    }
+    Object.assign(S[kind], fresh(), {
+      id: snap.id, value: snap.value, raw: snap.raw || snap.value, status: snap.status,
+      resendAt: snap.resendAt || 0, expiresAt: snap.expiresAt || 0, expiresIn: snap.expiresIn || 0,
+      usableUntil: snap.usableUntil || 0,
+    });
+    q(kind, "[data-v-to]").textContent = S[kind].raw;
+    if (kind === "phone") clearCode();
+    return true;
+  }
+  function adoptKnown(kind) {
+    const snap = load()[kind].byValue[norm(kind, inputOf(kind).value)];
+    if (!adopt(kind, snap)) return false;
+    setErr(kind, "");
+    render(kind);
+    if (kind === "email" && S.email.status === "sent") startPolling();
+    Track.send("verify_" + kind + "_restored", S[kind].status);
+    return true;
+  }
+
+  function setErr(kind, msg) {
+    const el = q(kind, "[data-v-err]");
+    el.textContent = msg || "";
+    el.hidden = !msg;
+  }
+
+  function render(kind) {
+    const s = S[kind];
+    const waiting = s.status === "sent" || s.status === "checking";
+    if (leadForm) leadForm.classList.toggle("is-verifying", enabled);
+    fields[kind].classList.toggle("is-confirmed", enabled && s.status === "confirmed");
+    const start = q(kind, "[data-v-start]");
+    start.hidden = !enabled || waiting || s.status === "confirmed";
+    if (kind === "phone") {
+      const code = q("phone", "[data-v-code]");
+      code.classList.toggle("is-busy", s.status === "checking");
+      boxes().forEach((b) => { b.readOnly = s.status === "checking"; });
+    }
+    q(kind, "[data-v-panel]").hidden = !enabled || !waiting;
+    q(kind, "[data-v-ok]").hidden = !enabled || s.status !== "confirmed";
+    tick();
+    gate();
+    save();
+  }
+
+  function gate() {
+    if (!leadSubmit || !need) return;
+    const e = S.email.status === "confirmed";
+    const p = S.phone.status === "confirmed";
+    if (!enabled) {
+      need.hidden = true;
+      if (!submitting) leadSubmit.disabled = false;
+      return;
+    }
+    leadSubmit.disabled = submitting || !(e && p);
+    need.hidden = e && p;
+    need.textContent = !e && !p ? "Confirm your email and WhatsApp number to continue."
+      : !e ? "Confirm your email to continue."
+      : "Confirm your WhatsApp number to continue.";
+  }
+
+  // One clock for the send/resend countdowns and the code's expiry.
+  function tick() {
+    const now = Date.now();
+    let running = false;
+    ["email", "phone"].forEach((kind) => {
+      const s = S[kind];
+      const start = q(kind, "[data-v-start]");
+      if (s.status === "idle" || s.status === "sending") {
+        const wait = Math.ceil((s.waitUntil - now) / 1000);
+        if (s.status === "sending") {
+          start.disabled = true;
+          start.textContent = "Sending…";
+        } else if (wait > 0) {
+          start.disabled = true;
+          start.textContent = LABEL[kind].start + " in " + mmss(wait);
+          running = true;
+        } else {
+          start.disabled = false;
+          start.textContent = LABEL[kind].start;
+        }
+        return;
+      }
+      if (s.status !== "sent" && s.status !== "checking") return;
+      const btn = q(kind, "[data-v-resend]");
+      const left = Math.ceil((Math.max(s.resendAt, s.waitUntil) - now) / 1000);
+      if (left > 0) {
+        btn.disabled = true;
+        btn.textContent = LABEL[kind].resend + " in " + mmss(left);
+        running = true;
+      } else {
+        btn.disabled = s.busy;
+        btn.textContent = s.busy ? "Sending…" : LABEL[kind].resend;
+      }
+      if (kind === "phone" && s.expiresAt) {
+        const exp = q("phone", "[data-v-expiry]");
+        const secs = Math.ceil((s.expiresAt - now) / 1000);
+        if (secs <= 0) {
+          exp.textContent = "This code has expired. Tap Resend code for a new one.";
+        } else {
+          const mins = Math.ceil(secs / 60);
+          exp.textContent = secs < 60 ? "The code expires in " + mmss(secs) + "."
+            : "The code expires in " + mins + (mins === 1 ? " minute." : " minutes.");
+          running = true;
+        }
+      }
+    });
+    if (running && !ticker) ticker = window.setInterval(tick, 1000);
+    if (!running && ticker) { window.clearInterval(ticker); ticker = null; }
+  }
+
+  // A confirmation is only good until the app's usable_until. After that, ask again.
+  function expireStale() {
+    if (!enabled) return;
+    const now = Date.now();
+    ["email", "phone"].forEach((kind) => {
+      const s = S[kind];
+      if (s.status === "confirmed" && s.usableUntil && now >= s.usableUntil) {
+        const value = s.value;
+        reset(kind, "expired");
+        forget(kind, value);
+        setErr(kind, STALE_MSG);
+      }
+    });
+  }
+
+  function turnOff(why) {
+    enabled = false;
+    stopPolling();
+    ["email", "phone"].forEach((kind) => { S[kind] = fresh(); setErr(kind, ""); render(kind); });
+    try { localStorage.removeItem(STORE); } catch {}
+    Track.send("verify_unavailable", why);
+  }
+
+  async function start(kind, again) {
+    const s = S[kind];
+    const el = inputOf(kind);
+    const raw = String(el.value || "").trim();
+    setErr(kind, "");
+    if (kind === "email" && (!raw || !el.checkValidity())) {
+      setErr(kind, "Type your email address first, like ada@gmail.com.");
+      el.focus();
+      return;
+    }
+    if (kind === "phone" && raw.replace(/\D/g, "").length < 7) {
+      setErr(kind, "Type your WhatsApp number first, like 0801 234 5678.");
+      el.focus();
+      return;
+    }
+    if (s.busy || s.waitUntil > Date.now()) return;
+    if (!again && adoptKnown(kind)) return; // already sent or confirmed in this tab
+    s.busy = true;
+    if (!again) s.status = "sending";
+    render(kind);
+    let r;
+    try {
+      r = await api("POST", "/api/v1/signup/verify/" + kind + "/start",
+        kind === "email" ? { email: raw, website: honeypot() } : { phone: raw, website: honeypot() });
+    } catch {
+      s.busy = false;
+      if (!again) s.status = "idle";
+      setErr(kind, NETWORK_MSG);
+      render(kind);
+      Track.send("verify_error", kind + " start: network");
+      return;
+    }
+    s.busy = false;
+    if (S[kind] !== s) return; // reset meanwhile
+    if (routeMissing(r)) { turnOff(kind + " start " + r.status); return; }
+    if (norm(kind, el.value) !== norm(kind, raw)) {
+      // They changed the field while we were sending: that send is for an old value.
+      if (!again) s.status = "idle";
+      render(kind);
+      return;
+    }
+    if (!r.ok || !r.data || !r.data.id) {
+      if (!again) s.status = "idle";
+      if (r.status === 429 || r.status === 503) s.waitUntil = Date.now() + waitSeconds(r) * 1000;
+      setErr(kind, detailOf(r.data, r.status === 429 ? "Please wait a moment, then try again."
+        : kind === "email" ? "We couldn’t send the link. Please try again."
+        : "We couldn’t send the code. Please try again."));
+      render(kind);
+      Track.send("verify_error", kind + " start: " + r.status);
+      return;
+    }
+    s.id = String(r.data.id);
+    s.value = norm(kind, raw);
+    s.raw = raw;
+    s.status = "sent";
+    s.waitUntil = 0;
+    s.resendAt = Date.now() + (Number(r.data.resend_after) || 60) * 1000;
+    q(kind, "[data-v-to]").textContent = raw;
+    Track.send("verify_" + kind + (again ? "_resent" : "_sent"), "");
+    if (kind === "phone") {
+      s.expiresIn = Number(r.data.expires_in) || 600;
+      s.expiresAt = Date.now() + s.expiresIn * 1000;
+      clearCode();
+      render(kind);
+      boxes()[0].focus();
+    } else {
+      setWaitText("Waiting for you to confirm");
+      render(kind);
+      startPolling();
+    }
+  }
+
+  // ── Email: ask the app whether the link was confirmed ──
+  function setWaitText(t) {
+    const el = q("email", "[data-v-wait-text]");
+    if (el) el.textContent = t;
+    const spin = q("email", ".vspin");
+    if (spin) spin.hidden = !t.startsWith("Waiting");
+  }
+  function stopPolling() {
+    if (S.email.poll) window.clearTimeout(S.email.poll);
+    S.email.poll = null;
+  }
+  function startPolling() {
+    stopPolling();
+    S.email.pollUntil = Date.now() + POLL_FOR_MS;
+    S.email.poll = window.setTimeout(pollOnce, POLL_MS);
+  }
+  async function pollOnce() {
+    const s = S.email;
+    s.poll = null;
+    if (s.status !== "sent" || s.polling) return;
+    if (Date.now() > s.pollUntil) {
+      setWaitText("Still waiting. Open the link in your email, or resend it.");
+      return; // picks up again when they come back to this tab
+    }
+    const id = s.id;
+    s.polling = true;
+    try {
+      const r = await api("GET", "/api/v1/signup/verify/email/status?id=" + encodeURIComponent(id));
+      if (S.email !== s || s.id !== id || s.status !== "sent") return;
+      if (r.ok && r.data && r.data.confirmed) { confirm("email", r.data); return; }
+    } catch {
+      /* a moment offline: keep asking */
+    } finally {
+      s.polling = false;
+    }
+    if (S.email === s && s.status === "sent" && s.id === id && !s.poll) s.poll = window.setTimeout(pollOnce, POLL_MS);
+  }
+  // Back from the email app: check now, not in up to 3 seconds.
+  function checkNow() {
+    if (!enabled || document.visibilityState === "hidden") return;
+    expireStale();
+    const s = S.email;
+    if (s.status !== "sent") return;
+    stopPolling();
+    s.pollUntil = Date.now() + POLL_FOR_MS;
+    setWaitText("Waiting for you to confirm");
+    pollOnce();
+  }
+
+  function confirm(kind, data) {
+    const s = S[kind];
+    s.status = "confirmed";
+    s.usableUntil = usableFrom(data);
+    if (kind === "email") stopPolling();
+    setErr(kind, "");
+    Track.send("verify_" + kind + "_confirmed", "");
+    render(kind);
+  }
+
+  function reset(kind, why) {
+    if (kind === "email") stopPolling();
+    const was = S[kind].status;
+    const waitUntil = S[kind].waitUntil; // a 429 wait still stands after a reset
+    S[kind] = fresh();
+    S[kind].waitUntil = waitUntil;
+    if (kind === "phone") clearCode();
+    setErr(kind, "");
+    render(kind);
+    if (was !== "idle" && why) Track.send("verify_" + kind + "_changed", why);
+  }
+
+  // ── WhatsApp: the six boxes ──
+  function clearCode() {
+    boxes().forEach((b) => { b.value = ""; });
+    q("phone", "[data-v-code]").classList.remove("is-wrong");
+  }
+  function fill(digits, from) {
+    const bs = boxes();
+    let j = digits.length >= 6 ? 0 : from;
+    for (const ch of digits) {
+      if (j > 5) break;
+      bs[j].value = ch;
+      j += 1;
+    }
+    bs[Math.min(j, 5)].focus();
+  }
+  function codeTyped() {
+    const c = boxes().map((b) => b.value).join("");
+    if (/^\d{6}$/.test(c)) check(c);
+  }
+  async function check(code) {
+    const s = S.phone;
+    if (s.status !== "sent") return;
+    s.status = "checking";
+    setErr("phone", "");
+    render("phone");
+    let r;
+    try {
+      r = await api("POST", "/api/v1/signup/verify/phone/check", { id: s.id, code });
+    } catch {
+      if (S.phone !== s) return;
+      s.status = "sent";
+      setErr("phone", NETWORK_MSG);
+      render("phone");
+      return;
+    }
+    if (S.phone !== s) return; // they changed the number meanwhile
+    if (r.ok && r.data && r.data.verified) { confirm("phone", r.data); return; }
+    if (routeMissing(r)) { turnOff("phone check " + r.status); return; }
+    if (r.status === 429 || r.status === 503) s.waitUntil = Date.now() + waitSeconds(r) * 1000;
+    s.status = "sent";
+    const msg = detailOf(r.data, "That code is not right. Check WhatsApp and try again.");
+    setErr("phone", msg);
+    render("phone");
+    clearCode();
+    q("phone", "[data-v-code]").classList.add("is-wrong");
+    boxes()[0].focus();
+    Track.send("verify_phone_wrong_code", r.status + ": " + msg);
+  }
+
+  // /signup/start said no (a 4xx with a detail): a proof used up, too old, or not matching.
+  // Reset the field it is about, so the person can confirm it again right there.
+  function refused(r) {
+    if (!enabled) return;
+    const t = String(r.detail || "").toLowerCase();
+    const named = r.field === "email" || r.field === "phone" ? [r.field] : null;
+    const isEmail = /e-?mail|link/.test(t);
+    const isPhone = /number|whatsapp|phone|code/.test(t);
+    const kinds = named || (isEmail && !isPhone ? ["email"] : isPhone && !isEmail ? ["phone"]
+      : isEmail || isPhone || /confirm|proof|verif/.test(t) ? ["email", "phone"] : []);
+    kinds.forEach((kind) => {
+      const value = S[kind].value;
+      reset(kind, "signup refused");
+      if (value) forget(kind, value);
+      setErr(kind, r.detail);
+    });
+    const first = kinds[0] && fields[kinds[0]];
+    if (first && first.scrollIntoView) first.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function wire(kind) {
+    const el = inputOf(kind);
+    q(kind, "[data-v-start]").addEventListener("click", () => start(kind, false));
+    q(kind, "[data-v-resend]").addEventListener("click", () => start(kind, true));
+    qa(kind, "[data-v-change]").forEach((b) => b.addEventListener("click", () => {
+      reset(kind, "change button");
+      el.focus();
+      try { el.select(); } catch {}
+    }));
+    el.addEventListener("input", () => {
+      const s = S[kind];
+      if (s.status === "sending") return;
+      if (s.status !== "idle" && norm(kind, el.value) !== s.value) reset(kind, "edited");
+      if (S[kind].status === "idle") {
+        setErr(kind, "");
+        adoptKnown(kind); // typed back a value this tab already sent or confirmed
+      }
+    });
+    // Enter in the field sends the link or code, instead of trying to submit a locked form.
+    el.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || !enabled || S[kind].status === "confirmed") return;
+      e.preventDefault();
+      if (S[kind].status === "idle") start(kind, false);
+    });
+  }
+
+  // On load: the tab may have been thrown away while they were in their email or WhatsApp app.
+  // Refill an empty field from what was saved, and take back its state.
+  function restore() {
+    const store = load();
+    ["email", "phone"].forEach((kind) => {
+      const el = inputOf(kind);
+      const snap = !String(el.value || "").trim() ? store[kind].byValue[store[kind].last]
+        : store[kind].byValue[norm(kind, el.value)];
+      if (!snap) return;
+      if (!String(el.value || "").trim()) el.value = snap.raw || snap.value;
+      if (adopt(kind, snap)) Track.send("verify_" + kind + "_restored", snap.status);
+    });
+  }
+
+  if (enabled) {
+    wire("email");
+    wire("phone");
+    boxes().forEach((b, i) => {
+      b.addEventListener("input", () => {
+        const digits = b.value.replace(/\D/g, "");
+        q("phone", "[data-v-code]").classList.remove("is-wrong");
+        setErr("phone", "");
+        if (digits.length > 1) {
+          fill(digits, i); // the phone's own code suggestion lands all six in one box
+        } else {
+          b.value = digits;
+          if (digits && i < 5) boxes()[i + 1].focus();
+        }
+        codeTyped();
+      });
+      b.addEventListener("keydown", (e) => {
+        const bs = boxes();
+        if (e.key === "Backspace" && !b.value && i > 0) {
+          e.preventDefault();
+          bs[i - 1].value = "";
+          bs[i - 1].focus();
+        } else if (e.key === "ArrowLeft" && i > 0) {
+          e.preventDefault();
+          bs[i - 1].focus();
+        } else if (e.key === "ArrowRight" && i < 5) {
+          e.preventDefault();
+          bs[i + 1].focus();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+        }
+      });
+      b.addEventListener("paste", (e) => {
+        const text = (e.clipboardData || window.clipboardData).getData("text") || "";
+        const digits = text.replace(/\D/g, "");
+        e.preventDefault();
+        if (!digits) return;
+        fill(digits, i);
+        codeTyped();
+      });
+      b.addEventListener("focus", () => { try { b.select(); } catch {} });
+    });
+    document.addEventListener("visibilitychange", checkNow);
+    window.addEventListener("focus", checkNow);
+    window.setInterval(expireStale, 10000);
+    restore();
+    render("email");
+    render("phone");
+    expireStale();
+    if (S.email.status === "sent") startPolling();
+  }
+
+  return {
+    get on() { return enabled; },
+    ready() {
+      expireStale();
+      return !enabled || (S.email.status === "confirmed" && S.phone.status === "confirmed");
+    },
+    missing: () => (need ? need.textContent : ""),
+    ids: () => (enabled ? {
+      emailVerificationId: S.email.status === "confirmed" ? S.email.id : undefined,
+      phoneVerificationId: S.phone.status === "confirmed" ? S.phone.id : undefined,
+    } : {}),
+    confirmed: (kind) => enabled && S[kind].status === "confirmed",
+    refused,
+    setSubmitting(v) { submitting = v; gate(); },
+    done() {
+      stopPolling();
+      try { localStorage.removeItem(STORE); } catch {}
+    },
+  };
+})();
+
+// After a successful send, the filled form folds into a short summary. The only button left
+// on the card is then the next step ("Set up my studio"), never two of them.
+function foldForm(payload) {
+  const summary = document.getElementById("lead-summary");
+  if (!leadForm || !summary) return;
+  const tick = (kind) => (Verify.confirmed(kind) ? " ✓" : "");
+  const who = [payload.firstName, payload.lastName].filter(Boolean).join(" ");
+  summary.replaceChildren();
+  const small = document.createElement("small");
+  small.textContent = "Your details";
+  const p1 = document.createElement("p");
+  const b = document.createElement("b");
+  b.textContent = who;
+  p1.append(b, document.createTextNode(payload.businessName ? " · " + payload.businessName : ""));
+  const p2 = document.createElement("p");
+  const nw = (text) => {
+    const span = document.createElement("span");
+    span.className = "nw";
+    span.textContent = text;
+    return span;
+  };
+  p2.append(document.createTextNode(payload.email + tick("email") + " · "), nw(payload.phoneNumber + tick("phone")));
+  summary.append(small, p1, p2);
+  summary.hidden = false;
+  leadForm.classList.add("is-done");
+  const heading = document.getElementById("form-heading");
+  if (heading) {
+    const h2 = heading.querySelector("h2");
+    const p = heading.querySelector("p");
+    if (h2) h2.textContent = "Got your details.";
+    if (p) p.hidden = true;
+    const eyebrow = heading.querySelector(".eyebrow");
+    if (eyebrow) eyebrow.hidden = true; // "Ready to get started?" no longer fits
+  }
+  const card = leadForm.closest(".application-card") || leadForm;
+  if (card.getBoundingClientRect().top < 0 && card.scrollIntoView) {
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 let formStarted = false;
@@ -968,6 +1860,12 @@ if (leadForm && leadSubmit) {
     const topNeed =
       needs.length === 1 ? needs[0] : String(formData.get("topNeed") || "");
 
+    if (!Verify.ready()) {
+      Track.send("form_validation_fail", "verify");
+      setLeadStatus(Verify.missing() || "Confirm your email and WhatsApp number to continue.", "err");
+      return;
+    }
+
     const attribution = getLeadAttribution();
     const payload = {
       timestamp: new Date().toISOString(),
@@ -976,6 +1874,7 @@ if (leadForm && leadSubmit) {
       phoneNumber: String(formData.get("phoneNumber") || "").trim(),
       email: String(formData.get("email") || "").trim(),
       businessName: String(formData.get("businessName") || "").trim(),
+      instagram: cleanInstagram(formData.get("instagram")),
       businessLocation: String(formData.get("businessLocation") || "").trim(),
       businessAge: String(formData.get("businessAge") || ""),
       photographyType: formData.getAll("photographyType").map(String).join(", "),
@@ -1007,19 +1906,20 @@ if (leadForm && leadSubmit) {
     };
 
     const previousLabel = leadSubmit.innerHTML;
+    Verify.setSubmitting(true);
     leadSubmit.disabled = true;
     leadSubmit.textContent = "Sending…";
-    setLeadStatus("Sending your application…");
+    setLeadStatus("Sending your details…");
 
     // Apps Script cold-starts, and the first request after an idle period can
     // take 20-30 seconds. A status line frozen on "Sending…" for that long
     // reads as a hung page, so acknowledge the wait rather than leave them
     // guessing. Cleared in `finally` whichever way the request ends.
     const slowNotice = window.setTimeout(() => {
-      setLeadStatus("Still sending. This can take a few seconds, please don’t close the page.");
+      setLeadStatus("Still sending. This can take a few seconds, so please keep this page open.");
     }, 6000);
 
-    const send = (mode) =>
+    const send = (mode) => NDY_STAGING ? Promise.resolve({ ok: true }) :
       fetch(SHEETS_WEB_APP_URL, {
         method: "POST",
         ...(mode ? { mode } : {}),
@@ -1046,44 +1946,77 @@ if (leadForm && leadSubmit) {
       //
       // Guarded: an ad blocker (or Meta's script simply failing) must never take the
       // confirmation message down with it - fbq is absent far more often than not.
-      try {
-        if (typeof window.fbq === "function") {
-          window.fbq("track", "Lead", {
-            content_name: "early-access",
-            content_category: payload.photographyType || "(not stated)",
-          });
+      const fireLead = () => {
+        try {
+          if (!NDY_STAGING && typeof window.fbq === "function") {
+            window.fbq("track", "Lead", {
+              content_name: "early-access",
+              content_category: payload.photographyType || "(not stated)",
+            });
+          }
+        } catch {
+          /* analytics is never worth breaking a submission over */
         }
-      } catch {
-        /* analytics is never worth breaking a submission over */
+      };
+      // A repeat is not a new lead (UX panel, 2026-12-07): counting it again teaches the ads that
+      // people who re-submit are the audience. With the app handoff on we know, so wait for it;
+      // if the app cannot be reached, count it as before.
+      if (NDY_APP) {
+        setupPending.then((r) => { if (!(r && (r.returning || r.hasStudio))) fireLead(); });
+      } else {
+        fireLead();
       }
 
       const inbox = payload.email ? " to " + payload.email : "";
       setLeadStatus(
-        "Application received. We’ve sent a confirmation" + inbox +
-          ". Check your inbox, and your spam folder if it isn’t there. " +
-          "The NDYLens team will follow up on WhatsApp or by email.",
+        "Got it. We’ve sent a confirmation" + inbox +
+          ": check your inbox, and your spam folder if it isn’t there. " +
+          "Stuck at any point? A real person helps on WhatsApp at +234 803 069 9700.",
         "ok"
       );
+      foldForm(payload);
+      Verify.done();
       leadForm.reset();
       fetchSpots(); // the counter just moved
     };
+    const honeypot = String(formData.get("website") || "");
+    const setupPending = startStudioSetup(payload, honeypot).catch(() => null);
 
     try {
+      // With confirmation on, the app answers first: a refusal stops here, before the Sheet, so the
+      // person never sees a success that did not happen.
+      if (Verify.on) {
+        const first = await setupPending;
+        if (first && first.refused) {
+          Verify.refused(first);
+          Track.send("form_submit_error", "refused " + first.status + ": " + first.detail);
+          setLeadStatus(first.detail, "err");
+          return;
+        }
+      }
+      // Tell the Sheet what the app said, so its script emails the person only when the app did not
+      // (expert panel 2026-12-17: one email per person, never two). Bounded by the app call's own
+      // 8-second timeout; anything but an answer counts as "none" and they get the fallback email.
+      const setup = await setupPending;
+      payload.appSetup = !setup || setup.refused ? "none"
+        : setup.hasStudio ? "has-studio" : setup.returning ? "returning" : "new";
       const response = await send();
       if (!response.ok) throw new Error("Primary request failed");
       succeed();
+      await offerSetup(payload, setupPending);
     } catch {
       try {
         await send("no-cors");
         succeed();
+        await offerSetup(payload, setupPending);
       } catch {
         Track.send("form_submit_error", "network");
-        setLeadStatus("We couldn’t send your application. Please try again, or message us on WhatsApp at +234 803 069 9700.", "err");
+        setLeadStatus("We couldn’t send your details. Please try again, or message us on WhatsApp at +234 803 069 9700.", "err");
       }
     } finally {
       window.clearTimeout(slowNotice);
-      leadSubmit.disabled = false;
       leadSubmit.innerHTML = previousLabel;
+      Verify.setSubmitting(false); // re-opens the button only if both are still confirmed
     }
   });
 }

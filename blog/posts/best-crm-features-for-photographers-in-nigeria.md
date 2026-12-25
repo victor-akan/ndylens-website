@@ -190,7 +190,7 @@ Avoid choosing a platform because it has one impressive feature you may never us
 
 NDYLens is a photography CRM built for Nigerian photographers. Its current website describes client and booking management, payment and revenue tracking, WhatsApp follow-ups and reminders, and galleries for client selection, editing notes and delivery.
 
-The product is designed around keeping past clients visible so a completed shoot can lead to the next relevant booking. You can learn more from the [NDYLens features overview](/#features), read our practical guide to [following up with past clients on WhatsApp](/blog/how-to-follow-up-with-past-photography-clients-on-whatsapp/) or apply for [early access](/early-access.html).
+The product is designed around keeping past clients visible so a completed shoot can lead to the next relevant booking. You can learn more from the [NDYLens features overview](/#features), read our practical guide to [following up with past clients on WhatsApp](/blog/how-to-follow-up-with-past-photography-clients-on-whatsapp/) or get [early access](/early-access.html).
 
 ## Choose for your workflow, not the brochure
 

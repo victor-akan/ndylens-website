@@ -171,7 +171,7 @@ The goal is straightforward: give you a dependable view of your photography busi
 
 If client retention is your biggest concern, start with our guide to [getting more repeat photography clients](/blog/how-to-get-more-repeat-photography-clients/). You can also learn [how to follow up with past clients on WhatsApp](/blog/how-to-follow-up-with-past-photography-clients-on-whatsapp/) and [how to ask clients for referrals](/blog/how-to-ask-photography-clients-for-referrals/).
 
-To see how NDYLens can support your studio, review the [features overview](/#features) or apply for [early access](/early-access.html).
+To see how NDYLens can support your studio, review the [features overview](/#features) or get [early access](/early-access.html).
 
 ## The practical answer
 

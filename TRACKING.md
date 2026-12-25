@@ -42,6 +42,12 @@ Events captured:
 | `form_validation_fail` | submit blocked — `detail` names the offending field |
 | `form_abandon` | left without submitting — `detail` lists the still-empty required fields |
 | `form_submit_ok` / `form_submit_error` | outcome of the submission |
+| `verify_email_sent` / `verify_email_resent` / `verify_email_confirmed` | email link sent, sent again, tapped (app API on only) |
+| `verify_phone_sent` / `verify_phone_resent` / `verify_phone_confirmed` | WhatsApp code sent, sent again, accepted |
+| `verify_phone_wrong_code` | a code was refused; `detail` is the app's message |
+| `verify_email_changed` / `verify_phone_changed` | a sent or confirmed value was edited or changed, so it is no longer confirmed |
+| `verify_error` | a send failed; `detail` is `email start: network` or the HTTP status |
+| `verify_unavailable` | the app has no verification routes (404/405), so the form fell back to no verification |
 
 Every event carries the traffic source, device, viewport, and a random
 session id, so the funnel can be split by where people came from.
