@@ -1029,6 +1029,8 @@ if (leadForm && leadSubmit) {
 
     const succeed = () => {
       formSubmitted = true;
+      // The home page's sign-up sheet never opens by itself for someone who has signed up.
+      try { localStorage.setItem("ndy_signed_up", "1"); } catch (e) { /* private mode */ }
       Track.send("form_submit_ok", payload.photographyType || "(not stated)");
 
       // Tell Meta an application actually happened. This is the ONLY place it fires -
@@ -1248,4 +1250,69 @@ if (leadForm && leadSubmit) {
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
   update();
+})();
+
+
+/* ── Sign-up sheet (home page) ─────────────────────────────────────────────────────
+   Expert panel 2026-12-25: no pop-up on landing, scroll or a timer (Google and Meta
+   punish those on phones). The sheet opens when the visitor asks: any "Claim my 6 free
+   weeks" button, or once a visit after they move the calculator and see their number.
+   It shows the real form page (early-access.html?sheet=1) in a frame, so there is ONE
+   form and every change to it reaches the sheet. "Not now" keeps it from opening by
+   itself for 7 days; buttons still open it; never by itself after a sign-up. */
+(function signupSheet() {
+  if (new URLSearchParams(location.search).get("sheet") === "1") {
+    document.documentElement.classList.add("in-sheet");
+    return;
+  }
+  const sheet = document.querySelector("[data-signup-sheet]");
+  if (!sheet) return;
+  const frame = sheet.querySelector("iframe");
+  const title = sheet.querySelector("[data-sheet-title]");
+  const total = document.querySelector("[data-calc-total]");
+  const KEY = "ndy_sheet_not_now";
+  const WEEK = 7 * 24 * 3600 * 1000;
+  const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+  let calcMoved = false, autoShown = false, lastFocus = null;
+  const track = (ev, d) => { try { Track.send(ev, d); } catch (e) { /* tracking never blocks */ } };
+
+  function open(trigger) {
+    title.textContent = calcMoved && total ? `You are losing ${total.textContent} every year.` : "Claim your 6 free weeks.";
+    if (!frame.getAttribute("src")) frame.setAttribute("src", "early-access.html?sheet=1");
+    lastFocus = document.activeElement;
+    sheet.hidden = false;
+    requestAnimationFrame(() => sheet.classList.add("open"));
+    document.documentElement.classList.add("sheet-lock");
+    sheet.querySelector(".signup-sheet-panel").focus({ preventScroll: true });
+    track("sheet_open", trigger);
+  }
+  function close(why) {
+    sheet.classList.remove("open");
+    document.documentElement.classList.remove("sheet-lock");
+    setTimeout(() => { sheet.hidden = true; }, 250);
+    if (why === "not_now") put(KEY, String(Date.now()));
+    if (lastFocus) lastFocus.focus({ preventScroll: true });
+    track("sheet_close", why);
+  }
+
+  document.querySelectorAll('a[href="early-access.html"]').forEach((a) => {
+    a.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;   // new tab still works
+      e.preventDefault();
+      open("button:" + (a.dataset.trackCta || "link"));
+    });
+  });
+  document.querySelectorAll("[data-calc]").forEach((r) => {
+    r.addEventListener("input", () => { calcMoved = true; });
+    r.addEventListener("change", () => {
+      if (autoShown || get("ndy_signed_up")) return;
+      if (Date.now() - Number(get(KEY) || 0) < WEEK) return;
+      autoShown = true;
+      setTimeout(() => { if (sheet.hidden) open("calculator"); }, 1200);
+    });
+  });
+  sheet.querySelector("[data-sheet-close]").addEventListener("click", () => close("not_now"));
+  sheet.querySelector("[data-sheet-backdrop]").addEventListener("click", () => close("backdrop"));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) close("escape"); });
 })();

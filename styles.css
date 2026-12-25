@@ -888,3 +888,33 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
   .hero-visual{margin-top:-6px}
   .nav-cta{margin-left:auto}
 }
+
+
+/* ── Sign-up sheet: slides up from the bottom on a phone, a centred card on a laptop ── */
+.signup-sheet{position:fixed;inset:0;z-index:1000}
+.signup-sheet[hidden]{display:none}
+.signup-sheet-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .25s}
+.signup-sheet-panel{position:absolute;left:0;right:0;bottom:0;height:88vh;height:88dvh;display:flex;flex-direction:column;background:#0f1514;border:1px solid rgba(255,255,255,.08);border-radius:20px 20px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.5);transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.signup-sheet.open .signup-sheet-backdrop{opacity:1}
+.signup-sheet.open .signup-sheet-panel{transform:none}
+.signup-sheet-head{display:flex;align-items:flex-start;gap:12px;padding:18px 18px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.signup-sheet-head>div{flex:1;min-width:0}
+.signup-sheet-head h2{margin:0;font-size:22px;line-height:1.2;color:#fff}
+.signup-sheet-head p{margin:4px 0 0;font-size:14px;color:rgba(255,255,255,.65)}
+.signup-sheet-panel:focus{outline:none}
+.signup-sheet-x{flex-shrink:0;background:none;border:0;color:rgba(255,255,255,.7);font:600 14px Inter,sans-serif;padding:8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.signup-sheet iframe{flex:1;width:100%;border:0;background:transparent}
+html.sheet-lock,html.sheet-lock body{overflow:hidden}
+@media (min-width:760px){
+  .signup-sheet-panel{left:50%;right:auto;bottom:auto;top:50%;width:520px;height:min(760px,90vh);border-radius:20px;transform:translate(-50%,-46%);opacity:0;transition:transform .25s,opacity .25s}
+  .signup-sheet.open .signup-sheet-panel{transform:translate(-50%,-50%);opacity:1}
+}
+@media (prefers-reduced-motion:reduce){.signup-sheet-panel,.signup-sheet-backdrop{transition:none}}
+
+/* The form page inside the sheet: only the form, no header, offer column or big heading. */
+html.in-sheet body{background:transparent}
+html.in-sheet .nav,html.in-sheet .grain,html.in-sheet .application-offer,html.in-sheet .form-heading{display:none}
+html.in-sheet .application-main,html.in-sheet .application-hero{padding:0;margin:0;min-height:0}
+html.in-sheet .application-layout{display:block;padding:12px 16px 32px;max-width:none}
+html.in-sheet .application-card{border:0;box-shadow:none;background:transparent;padding:0}
+html.in-sheet .reveal{opacity:1;transform:none}
