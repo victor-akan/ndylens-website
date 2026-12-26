@@ -888,3 +888,11 @@ body.spots-sold-out .live-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(2
   .hero-visual{margin-top:-6px}
   .nav-cta{margin-left:auto}
 }
+
+/* Phones: the loop reads as ONE line of flow, short words, never wrapping into button-like rows. */
+.journey-strip .j-short{display:none}
+@media (max-width:600px){
+  .journey-strip .wrap{flex-wrap:nowrap;white-space:nowrap;gap:clamp(5px,1.8vw,9px);font-size:clamp(11px,3.2vw,13px)}
+  .journey-strip .j-full{display:none}
+  .journey-strip .j-short{display:inline}
+}
