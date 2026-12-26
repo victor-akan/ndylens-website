@@ -2289,7 +2289,7 @@ if (leadForm && leadSubmit) {
     const restart = () => {
       clearTimeout(idleTimer);
       if (autoShown || get("ndy_signed_up")) return;
-      if (Date.now() - Number(get(KEY) || 0) < WEEK) return;
+      if (get(KEY)) return;   // said "Not now" once: never comes up by itself again
       idleTimer = setTimeout(() => {
         if (autoShown || !sheet.hidden) return;
         autoShown = true;
