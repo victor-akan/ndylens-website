@@ -2250,11 +2250,15 @@ if (leadForm && leadSubmit) {
   const WEEK = 7 * 24 * 3600 * 1000;
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
-  let calcMoved = false, autoShown = false, lastFocus = null;
+  const sub = sheet.querySelector("[data-sheet-sub]");
+  const IDLE = 5000;       // opens only after the sliders sit still this long
+  let calcMoved = false, autoShown = false, lastFocus = null, idleTimer = 0;
   const track = (ev, d) => { try { Track.send(ev, d); } catch (e) { /* tracking never blocks */ } };
 
   function open(trigger) {
-    title.textContent = calcMoved && total ? `You are losing ${total.textContent} every year.` : "Claim your 6 free weeks.";
+    const lost = calcMoved && total;
+    title.textContent = lost ? `You are losing ${total.textContent} every year.` : "Claim your 6 free weeks.";
+    if (sub) sub.textContent = lost ? "Start your 6 free weeks. No card needed." : "No card needed.";
     if (!frame.getAttribute("src")) frame.setAttribute("src", "early-access.html?sheet=1");
     lastFocus = document.activeElement;
     sheet.hidden = false;
@@ -2280,13 +2284,21 @@ if (leadForm && leadSubmit) {
     });
   });
   document.querySelectorAll("[data-calc]").forEach((r) => {
-    r.addEventListener("input", () => { calcMoved = true; });
-    r.addEventListener("change", () => {
+    // Every touch of a slider restarts the clock; the sheet comes up only
+    // once they have left the sliders alone for IDLE ms.
+    const restart = () => {
+      clearTimeout(idleTimer);
       if (autoShown || get("ndy_signed_up")) return;
       if (Date.now() - Number(get(KEY) || 0) < WEEK) return;
-      autoShown = true;
-      setTimeout(() => { if (sheet.hidden) open("calculator"); }, 1200);
-    });
+      idleTimer = setTimeout(() => {
+        if (autoShown || !sheet.hidden) return;
+        autoShown = true;
+        open("calculator");
+      }, IDLE);
+    };
+    r.addEventListener("input", () => { calcMoved = true; restart(); });
+    r.addEventListener("change", restart);
+    r.addEventListener("pointerdown", () => clearTimeout(idleTimer));
   });
   sheet.querySelector("[data-sheet-close]").addEventListener("click", () => close("not_now"));
   sheet.querySelector("[data-sheet-backdrop]").addEventListener("click", () => close("backdrop"));
