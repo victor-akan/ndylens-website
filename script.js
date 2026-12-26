@@ -2257,7 +2257,14 @@ if (leadForm && leadSubmit) {
 
   function open(trigger) {
     const lost = calcMoved && total;
-    title.textContent = lost ? `You are losing ${total.textContent} every year.` : "Claim your 6 free weeks.";
+    if (lost) {
+      const amt = document.createElement("span");
+      amt.className = "sheet-amount";
+      amt.textContent = total.textContent;
+      title.replaceChildren("You are losing ", amt, " every year.");
+    } else {
+      title.textContent = "Claim your 6 free weeks.";
+    }
     if (sub) sub.textContent = lost ? "Start your 6 free weeks. No card needed." : "No card needed.";
     if (!frame.getAttribute("src")) frame.setAttribute("src", "early-access.html?sheet=1");
     lastFocus = document.activeElement;

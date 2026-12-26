@@ -1015,3 +1015,5 @@ html.in-sheet #lead-submit{min-height:56px;font-size:16px;border-radius:100px}
 html.in-sheet .form-fine{font-size:12.5px;color:var(--fog-2);line-height:1.5}
 /* laptop card is 500px wide: match its 30px header gutter */
 @media (min-width:460px){html.in-sheet .application-layout{padding-left:30px;padding-right:30px}}
+
+.signup-sheet .sheet-amount{color:var(--teal);white-space:nowrap}
