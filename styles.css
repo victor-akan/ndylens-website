@@ -1017,3 +1017,11 @@ html.in-sheet .form-fine{font-size:12.5px;color:var(--fog-2);line-height:1.5}
 @media (min-width:460px){html.in-sheet .application-layout{padding-left:30px;padding-right:30px}}
 
 .signup-sheet .sheet-amount{color:var(--teal);white-space:nowrap}
+
+/* Phones: the loop reads as ONE line of flow, short words, never wrapping into button-like rows. */
+.journey-strip .j-short{display:none}
+@media (max-width:600px){
+  .journey-strip .wrap{flex-wrap:nowrap;white-space:nowrap;gap:clamp(5px,1.8vw,9px);font-size:clamp(11px,3.2vw,13px)}
+  .journey-strip .j-full{display:none}
+  .journey-strip .j-short{display:inline}
+}
