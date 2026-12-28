@@ -1,0 +1,36 @@
+name: Verify public blog
+on:
+  pull_request:
+    paths:
+      - 'scripts/verify-public-blog.py'
+      - '.github/workflows/verify-public-blog.yml'
+  workflow_run:
+    workflows: ['Build and deploy']
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '5 8 * * *' # 09:05 Africa/Lagos, before the watchdog deadline
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: 'Optional slug; defaults to the current Lagos date'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  public-check:
+    # Verify new main push deployments; schedule independently as a backup.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test classification
+        run: python3 scripts/verify-public-blog.py --self-test
+      - name: Check public article and SEO endpoints
+        env:
+          SLUG: ${{ inputs.slug || '' }}
+        run: python3 scripts/verify-public-blog.py --slug "$SLUG"
