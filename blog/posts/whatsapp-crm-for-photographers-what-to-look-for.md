@@ -2,7 +2,7 @@
 title: "WhatsApp CRM for Photographers: What to Look For"
 slug: whatsapp-crm-for-photographers-what-to-look-for
 status: published
-date: 2026-11-08T06:55:00+01:00
+date: 2026-12-28T12:21:32+01:00
 author: NDYLens Team
 category: whatsapp-marketing
 tags:
