@@ -72,8 +72,9 @@
                    .is-verifying and the pair stacks, because the code boxes need the full width. -->
               <div class="fr vpair">
               <div class="vfield" data-verify="email">
-                <label for="lead-email">Email address*</label>
-                <div class="vrow"><input id="lead-email" type="email" name="email" autocomplete="email" required data-v-input /><button type="button" class="vbtn" data-v-start hidden>Send link</button></div>
+                <label for="lead-email">Email you check every day*</label>
+                <p class="field-help" id="email-help">Your login and trial dates go here.</p>
+                <div class="vrow"><input id="lead-email" type="email" name="email" autocomplete="email" placeholder="you@gmail.com" aria-describedby="email-help" required data-v-input /><button type="button" class="vbtn" data-v-start hidden>Send link</button></div>
                 <div class="vpanel" data-v-panel hidden>
                   <p class="vmsg">We sent a link to <b data-v-to></b>. Open it and tap Confirm my email, then come back here.</p>
                   <p class="vwait" data-v-wait><i class="vspin" aria-hidden="true"></i> <span data-v-wait-text>Waiting for you to confirm</span></p>

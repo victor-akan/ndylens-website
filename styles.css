@@ -1027,3 +1027,4 @@ html.in-sheet .form-fine{font-size:12.5px;color:var(--fog-2);line-height:1.5}
   .journey-strip .j-full{display:none}
   .journey-strip .j-short{display:inline}
 }
+.field-help{display:block;margin:-3px 0 1px;font-size:12.5px;line-height:1.45;font-weight:400;color:var(--fog)}
