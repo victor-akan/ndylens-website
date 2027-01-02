@@ -281,4 +281,4 @@ The benefit is not simply doing more weddings. It is running each wedding with f
 
 Start with one dependable rule. Test it, document the exceptions and keep a person responsible for the result. Once that workflow is trusted, connect the next stage.
 
-If you want bookings, client information, payment tracking, gallery delivery and follow-up to work in a more connected system, [apply for NDYLens early access](/early-access.html).
+If you want bookings, client information, payment tracking, gallery delivery and follow-up to work in a more connected system, [get NDYLens early access](/early-access.html).

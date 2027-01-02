@@ -239,4 +239,4 @@ A CRM helps a solo photographer create that reliability. It keeps the administra
 
 You remain the creative professional and the human voice of the business. The system simply helps you keep your promises while you concentrate on the work only you can do.
 
-If you want a photography-focused system built around Nigerian workflows, explore the [NDYLens features](/#features) and apply for [early access](/early-access.html).
+If you want a photography-focused system built around Nigerian workflows, explore the [NDYLens features](/#features) and get [early access](/early-access.html).
